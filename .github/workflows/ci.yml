@@ -57,7 +57,8 @@ jobs:
 
   storybook-browser:
     name: Storybook Browser Checks
-    runs-on: ubuntu-latest
+    # Playwright 1.59 supports Ubuntu 24.04, while ubuntu-latest can move ahead.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
