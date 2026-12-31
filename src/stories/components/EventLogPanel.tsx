@@ -13,6 +13,8 @@ export function EventLogPanel({ events }: { events: AtomTriggerEvent[] }) {
       style={{
         position: 'relative',
         width: 360,
+        maxWidth: '100%',
+        boxSizing: 'border-box',
         border: '1px solid #d1d5db',
         background: '#f9fafb',
         padding: 12,

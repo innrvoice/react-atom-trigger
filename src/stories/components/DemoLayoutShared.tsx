@@ -13,11 +13,10 @@ export type DemoProps = Pick<
 };
 
 export const demoTwoColumnLayoutStyle: React.CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'minmax(420px, 520px) 360px',
+  display: 'flex',
+  flexWrap: 'wrap',
   gap: 16,
   alignItems: 'start',
-  fontFamily: 'sans-serif',
 };
 
 export const demoScrollContainerStyle: React.CSSProperties = {

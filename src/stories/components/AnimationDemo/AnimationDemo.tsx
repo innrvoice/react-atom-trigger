@@ -220,8 +220,15 @@ export function AnimationDemo({
           <span className={styles.eyebrow}>AtomTrigger v2</span>
           <h2 className={styles.headline}>Scroll scene demo</h2>
           <p className={styles.description}>
-            This one is a bit extra, but useful for checking that a few triggers can drive different
-            transitions inside one scroll area.
+            Scroll past the markers. AtomTrigger fires{' '}
+            <a
+              href="https://atomtrigger.visiofutura.com/docs#docs-onenter"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              onEnter
+            </a>{' '}
+            and the demo animates the scene.
           </p>
         </div>
 

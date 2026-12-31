@@ -5,6 +5,7 @@ WORKDIR /workspace
 RUN corepack enable && corepack prepare pnpm@11.29.2 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches/ ./patches/
 COPY scripts/setup-git-hooks.mjs ./scripts/setup-git-hooks.mjs
 
 RUN pnpm install --frozen-lockfile

@@ -17,15 +17,15 @@ export const atomTriggerArgTypes = {
   },
   fireOnInitialVisible: {
     control: 'boolean',
-    description: 'Emit an initial enter when the target starts visible.',
+    description: 'Emit an initial enter if the first measurement meets the entry condition.',
   },
   threshold: {
     control: { type: 'range', min: 0, max: 1, step: 0.05 },
-    description: 'Visibility ratio required before enter fires.',
+    description: 'Fraction of target area required for enter. Zero means any positive overlap.',
   },
   rootMargin: {
     control: 'text',
-    description: 'CSS-like root margin string passed to AtomTrigger.',
+    description: 'Adjust the root edges using one to four values in pixels or percentages.',
   },
   initialScrollTop: {
     control: { type: 'number', min: 0, step: 10 },
@@ -45,7 +45,7 @@ export const atomTriggerArgTypes = {
   },
   onLeave: {
     action: 'leave',
-    description: 'Fires when the observed target leaves the root.',
+    description: 'Fires when the active target has zero overlap with the adjusted root.',
   },
   onEvent: {
     action: 'event',

@@ -110,6 +110,14 @@ export const ThresholdChildModeBehavior: Story = {
       });
     });
 
+    await step('Stay active below the entry threshold while 30% remains visible', async () => {
+      await userEvent.click(canvas.getByRole('button', { name: /show 30% of child/i }));
+      await waitFor(() => expect(visibleRatio).toHaveTextContent('0.30'));
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      expect(leftCount).toHaveTextContent('0');
+      expect(totalEvents).toHaveTextContent('1');
+    });
+
     await step('Leave still happens after the child exits fully', async () => {
       await userEvent.click(triggerLeave);
       await waitFor(() => {

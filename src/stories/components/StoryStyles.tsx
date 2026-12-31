@@ -1,6 +1,28 @@
 import React from 'react';
 
 export const sentinelStyles = `
+  .atom-trigger-header-root {
+    height: min(1000px, calc(100vh - 40px));
+  }
+
+  .atom-trigger-viewport-log {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    max-width: calc(100% - 32px);
+  }
+
+  @media (max-width: 964px) {
+    .atom-trigger-header-root {
+      height: clamp(300px, calc(100vh - 200px), 1000px);
+    }
+
+    .atom-trigger-viewport-log {
+      top: auto;
+      bottom: 16px;
+    }
+  }
+
   .atom-trigger-sentinel {
     display: block !important;
     width: 100%;

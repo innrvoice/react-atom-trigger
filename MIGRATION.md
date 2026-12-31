@@ -1,25 +1,28 @@
-# Migration Guide: v1 to v2
+# Upgrading to AtomTrigger v2.1
 
-`react-atom-trigger@2` is a breaking release.
-
-The biggest change is simple: `AtomTrigger` does its own observation now. In `v1.x` you had to pass scroll state and dimensions in from the outside. In `v2.x` you pass callbacks and, when needed, a root element.
-
-The supported React range for `v2` remains the published peer range: React `16.8` through `19.x`.
+AtomTrigger v2 measures the target and root internally. Remove the v1 scroll state and dimensions and pass callbacks instead.
+Examples marked **v1.x** show the old API for comparison only. Use the **v2.x** examples with the current package.
 
 ## Before you start
 
-This is not just a prop rename release.
+The package declares `engines.node >=22.13.0` and supports React 16.8 through 19.x. Your package manager's settings determine how it handles older Node.js versions.
 
-Please re-check the behavior in the real UI after upgrading, especially if you use:
+Check the [entry and exit rules](https://atomtrigger.visiofutura.com/docs#docs-threshold) in your application.
+For a child element, `threshold={0.75}` activates it when at least 75% of its area is inside the adjusted root.
+It remains active until the overlap reaches zero. The first measurement is silent unless you enable `fireOnInitialVisible`.
+An initial enter has `event.isInitial === true` and counts toward `once` and `oncePerDirection`.
 
-- `threshold`
-- `rootMargin`
-- custom scroll containers
-- any code that was sensitive to the exact timing of the old callback
+Scroll, resize and browser observer notifications can trigger measurements. A target can cross and return between checks.
+Do not rely on a callback for every layout change.
 
-The new version samples geometry internally, so some edge timing can feel a bit different near boundaries.
+## From v2.0 to v2.1
 
-## Quick prop map
+Remove imports of `useScrollPosition`, `useViewportSize`, `ListenerOptions`, `ScrollPosition`, `UseScrollPositionOptions` and `ViewportSize`.
+AtomTrigger handles observation internally. If another part of your app reads scroll coordinates or viewport dimensions, provide those hooks and types there.
+
+## From v1 to v2
+
+### Quick prop map
 
 | v1.x                 | v2.x                                      |
 | -------------------- | ----------------------------------------- |
@@ -34,9 +37,9 @@ The new version samples geometry internally, so some edge timing can feel a bit 
 | `getDebugInfo`       | read data from `AtomTriggerEvent`         |
 | `IAtomTriggerProps`  | `AtomTriggerProps`                        |
 
-## Hook and type changes
+### Hook and type changes
 
-`v2.1` no longer exports scroll or viewport helper hooks. `AtomTrigger` does its own observation internally, so these hooks are not needed for normal trigger usage.
+Remove v1 helper imports. Replace code that used the v1 component's `ScrollEvent`, `Dimensions` and `DebugInfo` types with the fields you need from `AtomTriggerEvent`.
 
 | v1.x                                   | v2.1.x                                    |
 | -------------------------------------- | ----------------------------------------- |
@@ -44,9 +47,6 @@ The new version samples geometry internally, so some edge timing can feel a bit 
 | `useContainerScroll({ containerRef })` | removed, use your app's own scroll hook   |
 | `useWindowDimensions`                  | removed, use your app's own viewport hook |
 | `Options`                              | removed                                   |
-| `ScrollEvent`                          | removed                                   |
-| `Dimensions`                           | removed                                   |
-| `DebugInfo`                            | removed                                   |
 | `log`                                  | removed                                   |
 
 ## Common upgrades
@@ -165,35 +165,40 @@ export function ContainerExample() {
 }
 ```
 
-If you render the container in JSX, `rootRef` is usually the right choice.
-
-If you already have the DOM element instance from somewhere else, use `root`.
-
-If you want normal viewport behavior, pass neither.
+Pass `rootRef` for a container rendered in JSX, or `root` if you already have a DOM element.
+If both are supplied, `rootRef` wins. An explicit `root={null}` or an unresolved ref pauses observation.
+Omit both props to track the window viewport.
 
 ### 4. `offset` to `rootMargin`
 
-This part needs a little attention.
+For a 100 px fixed header, exclude the top 100 px of the visible area.
+Check the sign when translating a v1 inset to a v2 margin.
 
-`offset` and `rootMargin` are related, but not identical in meaning. If you were using:
+#### v1.x
+
+Historical prop fragment with a top inset of 100 px.
 
 ```tsx
 <AtomTrigger offset={[100, 0, 0, 0]} />
 ```
 
-the usual `v2.x` equivalent is:
+#### v2.x
+
+A negative top margin shrinks the trigger zone. The pixel tuple accepts a
+`readonly [number, number, number, number]` in top, right, bottom, left order.
 
 ```tsx
-<AtomTrigger rootMargin="-100px 0px 0px 0px" />
+<AtomTrigger rootMargin={[-100, 0, 0, 0]} onEvent={event => console.log(event.type)} />
 ```
 
-For pixel tuples, this also works:
+Equivalent string form:
 
 ```tsx
-<AtomTrigger rootMargin={[-100, 0, 0, 0]} />
+<AtomTrigger rootMargin="-100px 0px 0px 0px" onEvent={event => console.log(event.type)} />
 ```
 
-After migrating, please check it in the actual UI. `rootMargin` is the place where timing differences are easiest to notice.
+Scroll the marker behind the header and back. The effective top boundary should line up with the bottom of the header.
+See [rootMargin](https://atomtrigger.visiofutura.com/docs#docs-rootmargin) for other offsets.
 
 ### 5. Replacing `getDebugInfo`
 
@@ -232,4 +237,14 @@ Your migration is probably done when all of these are true:
 2. Trigger handlers now use `onEnter`, `onLeave` and/or `onEvent`.
 3. Custom containers use `root` or `rootRef`.
 4. Old helper hook imports were removed or replaced with hooks from your own codebase.
-5. You checked the real UI, not only TypeScript errors, especially around `threshold` and `rootMargin`.
+5. You checked the target in the browser at the entry threshold and at full exit, including any fixed headers.
+6. If you wrap a custom component, its ref reaches a real DOM element. Use `React.forwardRef` through React 18 or pass the `ref` prop through in React 19.
+
+## Switching from react-waypoint
+
+Use this checklist if your starting point is Waypoint. The v1 prop map above only applies to earlier versions of AtomTrigger.
+
+- Choose the root explicitly. Omit both root props for the viewport, or pass the scroll container to `rootRef` or `root`.
+- Enable `fireOnInitialVisible` if you expect `onEnter` when an element starts in view.
+- Adapt `onEnter` and `onLeave` handlers to the [AtomTrigger event fields](https://atomtrigger.visiofutura.com/docs#docs-event-payload). Use `event.position` for the target's position and `event.entry.intersectionRatio` for the overlap ratio.
+- Test fast scrolling and layout changes in your app. The component only emits transitions it measures.

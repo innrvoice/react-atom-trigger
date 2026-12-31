@@ -34,12 +34,32 @@ export function AtomTriggerDemo({
   }, [initialScrollTop]);
 
   return (
-    <div style={demoTwoColumnLayoutStyle}>
-      <section>
+    <div style={{ ...demoTwoColumnLayoutStyle, fontFamily: 'sans-serif' }}>
+      <section style={{ flex: '1 1 420px', maxWidth: 520, minWidth: 0 }}>
         <p style={{ margin: '0 0 12px' }}>
-          {initialScrollTop > 0
-            ? 'This demo loads partway down the scroll area so the trigger starts visible.'
-            : 'Scroll inside the box. The violet line is the sentinel.'}
+          Scroll inside the box. The violet line is the{' '}
+          <a
+            href="https://atomtrigger.visiofutura.com/docs#docs-1-sentinel-mode"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            sentinel
+          </a>
+          .
+          {fireOnInitialVisible && (
+            <>
+              {' '}
+              If the marker starts in view, check the{' '}
+              <a
+                href="https://atomtrigger.visiofutura.com/docs#docs-fireoninitialvisible"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                initial event
+              </a>
+              .
+            </>
+          )}
         </p>
 
         <div ref={containerRef} style={demoScrollContainerStyle}>
@@ -98,23 +118,23 @@ export function FixedHeaderOffsetDemo({
   return (
     <div
       style={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(520px, 1fr) 360px',
-        gap: 16,
-        alignItems: 'start',
-        width: '100%',
-        padding: 20,
+        ...demoTwoColumnLayoutStyle,
+        justifyContent: 'space-between',
+        padding: '16px 16px 20px 20px',
         fontFamily: 'sans-serif',
       }}
     >
       <div
         ref={viewportRef}
+        className="atom-trigger-header-root"
         style={{
-          height: 'min(1000px, calc(100vh - 40px))',
+          margin: '5px 1px 1px',
           overflowY: 'auto',
-          border: '1px solid #d1d5db',
+          // Keep the sticky header flush with the measured root's top edge.
+          boxShadow: '0 0 0 1px #d1d5db',
           background: '#fff',
           width: 550,
+          maxWidth: 'calc(100% - 2px)',
         }}
       >
         <div
@@ -131,13 +151,20 @@ export function FixedHeaderOffsetDemo({
             boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
           }}
         >
-          Fixed header (100px)
+          Fixed header ({headerHeight}px)
         </div>
 
         <div style={{ padding: 16 }}>
           <p style={{ margin: 0 }}>
-            This uses <code>rootMargin: -100px 0px 0px 0px</code> so the trigger starts below the
-            fixed header, not behind it.
+            A top{' '}
+            <a
+              href="https://atomtrigger.visiofutura.com/docs#docs-rootmargin"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              rootMargin
+            </a>{' '}
+            of <code>-{headerHeight}px</code> starts the trigger zone at the bottom of the header.
           </p>
 
           <div style={{ height: 1000, paddingTop: 20 }}>
@@ -166,9 +193,7 @@ export function FixedHeaderOffsetDemo({
         </div>
       </div>
 
-      <div style={{ position: 'fixed', top: 16, right: 16, zIndex: 100 }}>
-        <EventLogPanel events={events} />
-      </div>
+      <EventLogPanel events={events} />
     </div>
   );
 }
@@ -185,7 +210,7 @@ export function FixedHeaderOffsetViewportDemo({
   const { events, handleEvent } = useDemoEvents(onEvent);
 
   return (
-    <div style={{ display: 'flex', width: '100%', padding: 20, fontFamily: 'sans-serif' }}>
+    <div style={{ padding: 20, fontFamily: 'sans-serif' }}>
       <div
         style={{
           position: 'fixed',
@@ -202,15 +227,22 @@ export function FixedHeaderOffsetViewportDemo({
           boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
         }}
       >
-        Fixed header (100px, viewport root)
+        Fixed header ({headerHeight}px, viewport root)
       </div>
 
-      <div style={{ background: '#fff', width: 550 }}>
+      <div style={{ background: '#fff', width: 550, maxWidth: '100%' }}>
         <div style={{ padding: 16, marginTop: headerHeight }}>
           <p style={{ margin: 0 }}>
-            No <code>rootRef</code> here. This uses viewport root with{' '}
-            <code>rootMargin: -100px 0px 0px 0px</code>. It is the same fixed-header idea, just with
-            the browser viewport as the root.
+            The viewport is the{' '}
+            <a
+              href="https://atomtrigger.visiofutura.com/docs#docs-root"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              root
+            </a>
+            . <code>rootMargin: -{headerHeight}px 0px 0px 0px</code> excludes the header from the
+            trigger zone.
           </p>
 
           <div style={{ height: 1400, paddingTop: 20 }}>
@@ -238,7 +270,7 @@ export function FixedHeaderOffsetViewportDemo({
         </div>
       </div>
 
-      <div style={{ position: 'fixed', top: headerHeight + 16, right: 16 }}>
+      <div className="atom-trigger-viewport-log" style={{ marginTop: headerHeight }}>
         <EventLogPanel events={events} />
       </div>
     </div>
@@ -263,18 +295,18 @@ export function HorizontalScrollDemo({
   const { events, handleEvent } = useDemoEvents(onEvent);
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(560px, 720px) 360px',
-        gap: 16,
-        width: '100%',
-        alignItems: 'start',
-      }}
-    >
-      <section>
+    <div style={demoTwoColumnLayoutStyle}>
+      <section style={{ flex: '1 1 560px', maxWidth: 720, minWidth: 0 }}>
         <p style={{ margin: '0 0 12px' }}>
-          Scroll horizontally inside the box. The violet vertical line is the sentinel.
+          Scroll horizontally inside the box selected by{' '}
+          <a
+            href="https://atomtrigger.visiofutura.com/docs#docs-rootref"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            rootRef
+          </a>
+          . The violet vertical line is the sentinel.
         </p>
         <div
           ref={containerRef}

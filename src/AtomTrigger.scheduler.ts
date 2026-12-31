@@ -1,6 +1,8 @@
 import type { AtomTriggerEvent, TriggerCounts } from './AtomTrigger.types';
 import { isWindowLike } from './AtomTrigger.runtime';
 import { type SchedulerTarget } from './AtomTrigger.root';
+import { getEffectiveRootBounds } from './AtomTrigger.geometry';
+import { createIntersectionTracker } from './AtomTrigger.intersections';
 import { sampleRegistration } from './AtomTrigger.sampling';
 
 export type SampleCause = 'geometry-change' | 'root-change' | 'scroll';
@@ -27,12 +29,13 @@ type RootScheduler = {
   pendingSampleCause: SampleCause | null;
   previousBaseRootBounds: DOMRectReadOnly | null;
   resizeObserver: ResizeObserver | null;
-  intersectionObserver: IntersectionObserver | null;
+  resizeTargets: Map<Element, number>;
+  intersections: ReturnType<typeof createIntersectionTracker>;
   queueSample: (cause?: SampleCause) => void;
   cleanup: () => void;
 };
 
-type RootSchedulerState = Omit<RootScheduler, 'queueSample' | 'cleanup'>;
+type RootSchedulerState = Omit<RootScheduler, 'queueSample' | 'cleanup' | 'intersections'>;
 
 const rootSchedulers = new WeakMap<SchedulerTarget, RootScheduler>();
 
@@ -70,7 +73,7 @@ function createRootScheduler(target: SchedulerTarget): RootScheduler {
     pendingSampleCause: null,
     previousBaseRootBounds: null,
     resizeObserver: null,
-    intersectionObserver: null,
+    resizeTargets: new Map(),
   };
 
   const flushSamples = () => {
@@ -93,8 +96,14 @@ function createRootScheduler(target: SchedulerTarget): RootScheduler {
         scheduler.previousBaseRootBounds.width !== baseRootBounds.width ||
         scheduler.previousBaseRootBounds.height !== baseRootBounds.height);
 
+    const refresh =
+      !scheduler.previousBaseRootBounds || rootBoundsChanged || sampleCause === 'root-change';
+    if (refresh) intersections.measureRoot(baseRootBounds);
     for (const registration of scheduler.registrations) {
-      sampleRegistration(registration, baseRootBounds, sampleCause, rootBoundsChanged);
+      const rect = registration.node.getBoundingClientRect();
+      const bounds = getEffectiveRootBounds(baseRootBounds, registration.rootMargin);
+      intersections.watch(registration, rect, baseRootBounds, bounds, refresh);
+      sampleRegistration(registration, rect, bounds, sampleCause, rootBoundsChanged);
     }
 
     scheduler.previousBaseRootBounds = new DOMRect(
@@ -106,6 +115,7 @@ function createRootScheduler(target: SchedulerTarget): RootScheduler {
   };
 
   const queueSample = (cause: SampleCause = 'geometry-change') => {
+    if (!scheduler.registrations.size) return;
     scheduler.pendingSampleCause = getNextSampleCause(scheduler.pendingSampleCause, cause);
 
     if (scheduler.rafId !== 0) {
@@ -125,6 +135,19 @@ function createRootScheduler(target: SchedulerTarget): RootScheduler {
     queueSample('root-change');
   };
 
+  // A zero-area marker can pass the native boundary by a fraction of a pixel
+  // before a CSS transition settles on our exact geometry boundary.
+  const settleEvents = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'];
+  const handleSettledLayout = (event: Event) => {
+    // Hover fades anywhere in the root must not remeasure every registration.
+    if ('propertyName' in event) {
+      const property = event.propertyName;
+      if (property === 'opacity' || property === 'color' || property === 'background-color') return;
+    }
+    queueSample('geometry-change');
+  };
+  for (const name of settleEvents) target.addEventListener(name, handleSettledLayout, true);
+
   target.addEventListener('scroll', handleScroll, { passive: true });
   window.addEventListener('resize', handleRootChange);
 
@@ -136,21 +159,10 @@ function createRootScheduler(target: SchedulerTarget): RootScheduler {
     }
   }
 
-  if (typeof IntersectionObserver !== 'undefined') {
-    scheduler.intersectionObserver = new IntersectionObserver(
-      () => {
-        queueSample('geometry-change');
-      },
-      {
-        root: isWindowTarget(target) ? null : target,
-        // This observer is only a nearby invalidation signal. Visibility correctness still comes
-        // from the custom geometry engine, so we use a broad envelope instead of mirroring
-        // the public rootMargin prop exactly.
-        rootMargin: '200% 200% 200% 200%',
-        threshold: 0,
-      },
-    );
-  }
+  const intersections = createIntersectionTracker(
+    isWindowTarget(target) ? null : target,
+    queueSample,
+  );
 
   const cleanup = () => {
     if (scheduler.rafId !== 0) {
@@ -158,15 +170,15 @@ function createRootScheduler(target: SchedulerTarget): RootScheduler {
       scheduler.rafId = 0;
     }
 
+    for (const name of settleEvents) target.removeEventListener(name, handleSettledLayout, true);
     target.removeEventListener('scroll', handleScroll);
     window.removeEventListener('resize', handleRootChange);
     scheduler.resizeObserver?.disconnect();
-    scheduler.intersectionObserver?.disconnect();
     scheduler.pendingSampleCause = null;
     scheduler.previousBaseRootBounds = null;
   };
 
-  return Object.assign(scheduler, { queueSample, cleanup });
+  return Object.assign(scheduler, { queueSample, intersections, cleanup });
 }
 
 function getOrCreateRootScheduler(target: SchedulerTarget): RootScheduler {
@@ -189,9 +201,9 @@ export function registerSentinel(
   const observedNode = registration.node;
 
   scheduler.registrations.add(registration);
-  scheduler.resizeObserver?.observe(observedNode);
-  scheduler.intersectionObserver?.observe(observedNode);
-  scheduler.queueSample();
+  const watchers = scheduler.resizeTargets.get(observedNode) ?? 0;
+  if (!watchers) scheduler.resizeObserver?.observe(observedNode);
+  scheduler.resizeTargets.set(observedNode, watchers + 1);
 
   const dispose = () => {
     if (isDisposed) {
@@ -200,8 +212,14 @@ export function registerSentinel(
 
     isDisposed = true;
     scheduler.registrations.delete(registration);
-    scheduler.resizeObserver?.unobserve(observedNode);
-    scheduler.intersectionObserver?.unobserve(observedNode);
+    const remaining = scheduler.resizeTargets.get(observedNode)! - 1;
+    if (remaining) {
+      scheduler.resizeTargets.set(observedNode, remaining);
+    } else {
+      scheduler.resizeTargets.delete(observedNode);
+      scheduler.resizeObserver?.unobserve(observedNode);
+    }
+    scheduler.intersections.remove(registration);
     registration.unsubscribe = undefined;
 
     if (scheduler.registrations.size === 0) {
@@ -211,6 +229,7 @@ export function registerSentinel(
   };
 
   registration.unsubscribe = dispose;
+  scheduler.queueSample();
 
   return dispose;
 }

@@ -573,6 +573,38 @@ describe('AtomTrigger roots and margins', () => {
 });
 
 describe('AtomTrigger subscription lifecycle', () => {
+  it.each(['once', 'oncePerDirection'] as const)(
+    'keeps a completed %s trigger idle across a pause until the limit is removed',
+    limit => {
+      const root = document.createElement('div');
+      const measure = vi.fn(() => new DOMRect(0, 0, 200, 200));
+      setRect(root, measure);
+      const onEvent = vi.fn();
+      const props = { root, onEvent };
+      const limited = { ...props, [limit]: true };
+      const view = render(<AtomTrigger {...limited} />);
+      setScrollAwareRect(view.container.firstElementChild!);
+      scrollElement(root, 0);
+      scrollElement(root, 120);
+      scrollElement(root, 280);
+      const expected = limit === 'once' ? 1 : 2;
+      expect(onEvent).toHaveBeenCalledTimes(expected);
+
+      view.rerender(<AtomTrigger {...limited} disabled />);
+      measure.mockClear();
+      view.rerender(<AtomTrigger {...limited} />);
+      scrollElement(root, 120);
+      expect(measure).not.toHaveBeenCalled();
+      expect(onEvent).toHaveBeenCalledTimes(expected);
+
+      view.rerender(<AtomTrigger {...props} />);
+      scrollElement(root, 120);
+      scrollElement(root, 280);
+      expect(onEvent).toHaveBeenCalledTimes(expected + 1);
+      expect(onEvent.mock.calls.at(-1)?.[0].type).toBe('leave');
+    },
+  );
+
   it('stops sampling geometry after a once registration completes', () => {
     const { root, getRootRectCalls, resetRootRectCalls } = setupMeasuredRootHarness({
       once: true,

@@ -5,7 +5,6 @@ import type {
   TriggerType,
 } from './AtomTrigger.types';
 import {
-  getEffectiveRootBounds,
   getIntersectionRatio,
   getIntersectionRect,
   getMovementDirection,
@@ -37,7 +36,7 @@ function shouldFire(
   return true;
 }
 
-function isRegistrationComplete(registration: SentinelRegistration): boolean {
+export function isRegistrationComplete(registration: SentinelRegistration): boolean {
   if (registration.once) {
     return registration.counts.entered + registration.counts.left > 0;
   }
@@ -56,12 +55,12 @@ export function resetObservationState(registration: SentinelRegistration): void 
 
 export function sampleRegistration(
   registration: SentinelRegistration,
-  baseRootBounds: DOMRectReadOnly,
+  targetRect: DOMRectReadOnly,
+  effectiveRootBounds: DOMRectReadOnly,
   sampleCause: SampleCause,
   rootBoundsChanged: boolean,
 ): void {
-  const rect = normalizeTargetRect(registration.node.getBoundingClientRect());
-  const effectiveRootBounds = getEffectiveRootBounds(baseRootBounds, registration.rootMargin);
+  const rect = normalizeTargetRect(targetRect);
   const intersectionRect = getIntersectionRect(rect, effectiveRootBounds);
   const intersectionRatio = getIntersectionRatio(rect, intersectionRect);
   const isVisible = intersectionRatio > 0;

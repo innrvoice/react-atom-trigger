@@ -1,19 +1,19 @@
 {
   "name": "react-atom-trigger",
-  "version": "2.1.3",
-  "description": "Geometry-based scroll trigger for React with predictable enter/leave behavior. A modern alternative to react-waypoint and React Intersection Observer solutions.",
+  "version": "2.1.4",
+  "description": "Run React callbacks when an element enters or leaves the viewport or a scroll container. Set an entry threshold and adjust the visible area for fixed headers.",
   "keywords": [
     "element visibility",
+    "enter",
     "in view",
     "intersection observer",
+    "leave",
     "react",
-    "react intersection observer",
     "react waypoint alternative",
     "scroll",
-    "scroll animation",
-    "scroll detection",
+    "scroll container",
     "scroll trigger",
-    "scroll-trigger",
+    "threshold",
     "viewport",
     "visibility",
     "waypoint"
@@ -30,6 +30,7 @@
   },
   "files": [
     "lib",
+    "CHANGELOG.md",
     "MIGRATION.md"
   ],
   "type": "module",
