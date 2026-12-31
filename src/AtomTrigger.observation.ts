@@ -1,7 +1,7 @@
 import type { AtomTriggerEvent } from './AtomTrigger.types';
 import { registerSentinel, type SentinelRegistration } from './AtomTrigger.scheduler';
 import type { SchedulerTarget } from './AtomTrigger.root';
-import { resetObservationState } from './AtomTrigger.sampling';
+import { isRegistrationComplete, resetObservationState } from './AtomTrigger.sampling';
 
 export type ObservationConfig = {
   node: Element;
@@ -140,6 +140,7 @@ export function syncObservationSubscription(
   resetObservationState(registration);
   clearObservationSubscription(observation);
   applyObservationConfig(registration, nextConfig);
+  if (isRegistrationComplete(registration)) return;
   observation.unsubscribe = registerSentinel(input.target, registration);
   observation.subscription = nextSubscription;
 }

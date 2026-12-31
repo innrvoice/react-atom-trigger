@@ -36,7 +36,7 @@ function shouldFire(
   return true;
 }
 
-function isRegistrationComplete(registration: SentinelRegistration): boolean {
+export function isRegistrationComplete(registration: SentinelRegistration): boolean {
   if (registration.once) {
     return registration.counts.entered + registration.counts.left > 0;
   }
