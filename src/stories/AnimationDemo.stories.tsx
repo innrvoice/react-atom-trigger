@@ -12,6 +12,10 @@ const meta: Meta<typeof AnimationDemo> = {
       expanded: true,
     },
     docs: {
+      description: {
+        component:
+          'Scroll past the markers. AtomTrigger emits [enter events](https://atomtrigger.visiofutura.com/docs#docs-onenter) and the demo animates the scene. Compare the [event payload](https://atomtrigger.visiofutura.com/docs#docs-event-payload) with the phase shown in the panel.',
+      },
       story: {
         inline: true,
       },

@@ -14,3 +14,8 @@ coverage
 AGENTS.md
 CONTINUITY.md
 .agents/
+.claude/
+.codex/
+CLAUDE.md
+.vitest-attachments/
+__screenshots__/

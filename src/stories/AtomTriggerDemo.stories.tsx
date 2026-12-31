@@ -45,6 +45,12 @@ const meta: Meta<SentinelDemoStoryArgs> = {
   title: 'AtomTrigger Demo/Sentinel Mode',
   parameters: {
     layout: 'padded',
+    docs: {
+      description: {
+        component:
+          'Scroll a marker across a boundary and inspect the latest event. See [sentinel mode](https://atomtrigger.visiofutura.com/docs#docs-1-sentinel-mode) and the [API reference](https://atomtrigger.visiofutura.com/docs#docs-props).',
+      },
+    },
     controls: {
       expanded: true,
     },
@@ -95,6 +101,14 @@ export const OncePerDirection: Story = {
 };
 
 export const InitialVisibleOnLoad: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The marker starts in view. Check the initial event, then scroll away and back. See [fireOnInitialVisible](https://atomtrigger.visiofutura.com/docs#docs-fireoninitialvisible).',
+      },
+    },
+  },
   args: {
     fireOnInitialVisible: true,
     initialScrollTop: 360,
@@ -105,6 +119,12 @@ export const InitialVisibleOnLoad: Story = {
 export const FixedHeaderOffset: Story = {
   parameters: {
     layout: 'fullscreen',
+    docs: {
+      description: {
+        story:
+          'A negative top [rootMargin](https://atomtrigger.visiofutura.com/docs#docs-rootmargin) excludes the sticky header from the scroll container.',
+      },
+    },
   },
   render: args => <FixedHeaderOffsetDemo {...args} />,
 };
@@ -113,6 +133,10 @@ export const FixedHeaderOffsetViewport: Story = {
   parameters: {
     layout: 'fullscreen',
     docs: {
+      description: {
+        story:
+          'Omit both [root props](https://atomtrigger.visiofutura.com/docs#docs-root) to measure the marker against the viewport.',
+      },
       story: {
         inline: false,
         iframeHeight: '800px',
@@ -130,5 +154,13 @@ export const FixedHeaderOffsetViewport: Story = {
 };
 
 export const HorizontalScroll: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Move the marker horizontally inside the container selected by [rootRef](https://atomtrigger.visiofutura.com/docs#docs-rootref).',
+      },
+    },
+  },
   render: args => <HorizontalScrollDemo {...args} />,
 };

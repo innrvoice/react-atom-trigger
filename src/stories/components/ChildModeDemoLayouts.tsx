@@ -1,12 +1,13 @@
 import React from 'react';
 import type { AtomTriggerProps } from '../../index';
 import { AtomTrigger } from '../../index';
-import { EventLogPanel } from './EventLogPanel';
 import {
-  demoScrollContainerStyle,
-  demoTwoColumnLayoutStyle,
-  useDemoEvents,
-} from './DemoLayoutShared';
+  getEffectiveRootBounds,
+  getIntersectionRatio,
+  getIntersectionRect,
+} from '../../AtomTrigger.geometry';
+import { EventLogPanel } from './EventLogPanel';
+import { demoScrollContainerStyle, useDemoEvents } from './DemoLayoutShared';
 
 export type ChildModeDemoProps = {
   rootMargin?: string;
@@ -34,7 +35,8 @@ function ChildThresholdMeter({ threshold }: { threshold: number }) {
   return (
     <div style={{ marginTop: 16 }}>
       <p style={{ margin: 0, color: '#6d28d9', fontSize: 13 }}>
-        Enter waits for roughly {Math.round(threshold * 100)}% of this card to become visible.
+        Enter requires at least {Math.round(threshold * 100)}% of this card’s area in view. Leave
+        requires zero overlap.
       </p>
     </div>
   );
@@ -51,17 +53,63 @@ export function ChildModeDemo({
   onEvent,
 }: ChildModeDemoProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const cardRef = React.useRef<HTMLElement>(null);
+  const [ratio, setRatio] = React.useState(0);
   const { events, handleEvent } = useDemoEvents(onEvent);
 
+  // The event log records transitions only. Measure the current overlap independently.
+  React.useEffect(() => {
+    const container = containerRef.current;
+    const card = cardRef.current;
+    if (!container || !card) return;
+
+    const measure = () => {
+      const root = getEffectiveRootBounds(container.getBoundingClientRect(), rootMargin);
+      const rect = card.getBoundingClientRect();
+      setRatio(getIntersectionRatio(rect, getIntersectionRect(rect, root)));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(card);
+    container.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      container.removeEventListener('scroll', measure);
+    };
+  }, [rootMargin]);
+
   return (
-    <div style={demoTwoColumnLayoutStyle}>
-      <section>
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 16,
+        alignItems: 'start',
+        fontFamily: 'sans-serif',
+      }}
+    >
+      <section style={{ flex: '1 1 420px', maxWidth: 520, minWidth: 0 }}>
         <p style={{ margin: '0 0 12px' }}>
-          Scroll inside the box. In child mode, the card itself is the observed element rather than
-          an internal sentinel.
+          Scroll inside the box. In{' '}
+          <a
+            href="https://atomtrigger.visiofutura.com/docs#docs-2-child-mode"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            child mode
+          </a>
+          , AtomTrigger measures the card itself.
         </p>
 
-        <div ref={containerRef} style={demoScrollContainerStyle}>
+        <div
+          ref={containerRef}
+          style={demoScrollContainerStyle}
+          tabIndex={0}
+          role="region"
+          aria-label="Scrollable card example"
+        >
           <div style={{ height: 460 }}>
             <p style={{ marginTop: 0 }}>
               <em>Top spacer</em>
@@ -80,7 +128,7 @@ export function ChildModeDemo({
             onLeave={onLeave}
             onEvent={handleEvent}
           >
-            <article style={childCardStyle}>
+            <article ref={cardRef} style={childCardStyle}>
               <p
                 style={{
                   margin: '0 0 8px',
@@ -106,13 +154,25 @@ export function ChildModeDemo({
             </p>
           </div>
         </div>
+        <p style={{ margin: '10px 0 0', fontVariantNumeric: 'tabular-nums' }}>
+          Current overlap{' '}
+          <strong>{ratio > 0 && ratio < 0.001 ? '<0.1' : Number((ratio * 100).toFixed(1))}%</strong>
+        </p>
       </section>
 
-      <div style={{ display: 'grid', gap: 12 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr)',
+          gap: 12,
+          flex: '0 1 360px',
+          minWidth: 0,
+          overflowWrap: 'anywhere',
+        }}
+      >
         <EventLogPanel events={events} />
         <aside
           style={{
-            width: 360,
             border: '1px solid #d1d5db',
             background: '#f9fafb',
             padding: 12,
@@ -120,7 +180,14 @@ export function ChildModeDemo({
         >
           <strong>Child mode notes</strong>
           <p style={{ marginTop: 10 }}>
-            Threshold: <code>{threshold}</code>
+            <a
+              href="https://atomtrigger.visiofutura.com/docs#docs-threshold"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Threshold
+            </a>{' '}
+            <code>{threshold}</code>
           </p>
           <p style={{ marginBottom: 0 }}>
             rootMargin: <code>{rootMargin}</code>

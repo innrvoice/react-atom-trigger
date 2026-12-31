@@ -239,6 +239,127 @@ describe('AtomTrigger scheduler helpers', () => {
     expect(intersectionObservers[0].unobserve.mock.calls[0]?.[0]).toBe(firstNode);
   });
 
+  it('shares observers only across equivalent trigger settings and disconnects empty groups', () => {
+    const { intersectionObservers } = installObserverMocks();
+    const nodes = Array.from({ length: 4 }, () => document.createElement('div'));
+    nodes.forEach(node => setRect(node, () => new DOMRect(0, 0, 10, 10)));
+    const cleanup = nodes.map((node, i) =>
+      registerSentinel(
+        window,
+        createRegistration(node, {
+          rootMargin: i === 3 ? '12px' : '0px',
+          threshold: i === 2 ? 0.75 : 0,
+        }),
+      ),
+    );
+    expect(intersectionObservers).toHaveLength(3);
+    const [shared, threshold, margin] = intersectionObservers;
+    expect(shared.observe).toHaveBeenCalledTimes(2);
+    expect(threshold.options.threshold).toEqual([0, Number.EPSILON, 0.75]);
+    expect(margin.options.rootMargin?.split(' ').map(parseFloat)).toEqual([12, 12, 12, 12]);
+    cleanup[0]();
+    expect(shared.disconnect).not.toHaveBeenCalled();
+    cleanup[1]();
+    expect(shared.disconnect).toHaveBeenCalledTimes(1);
+    cleanup[2]();
+    cleanup[3]();
+    expect(margin.disconnect).toHaveBeenCalledTimes(1);
+    expect(threshold.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves percentages on the correct axis and renews only affected groups on root resize', () => {
+    const { intersectionObservers, resizeObservers } = installObserverMocks();
+    const root = document.createElement('div');
+    let height = 200;
+    setRect(root, () => new DOMRect(0, 0, 400, height));
+    const node = document.createElement('div');
+    setRect(node, () => new DOMRect(0, 0, 10, 10));
+    const dispose = registerSentinel(root, createRegistration(node, { rootMargin: '-10% 5%' }));
+    const disposeFixed = registerSentinel(root, createRegistration(document.createElement('div')));
+    const margins = (index: number) =>
+      intersectionObservers[index].options.rootMargin?.split(' ').map(parseFloat);
+    expect(margins(0)).toEqual([-20, 20, -20, 20]);
+    height = 300;
+    resizeObservers[0].callback([], resizeObservers[0] as unknown as ResizeObserver);
+    expect(intersectionObservers).toHaveLength(3);
+    expect(intersectionObservers[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(intersectionObservers[1].disconnect).not.toHaveBeenCalled();
+    expect(margins(2)).toEqual([-30, 20, -30, 20]);
+    expect(intersectionObservers[2].observe).toHaveBeenCalledWith(node);
+    dispose();
+    expect(intersectionObservers[2].unobserve).toHaveBeenCalledWith(node);
+    disposeFixed();
+  });
+
+  it('keeps observing a shared node until the last subscription using it ends', () => {
+    const { intersectionObservers, resizeObservers } = installObserverMocks();
+    const node = document.createElement('div');
+    const a = registerSentinel(window, createRegistration(node));
+    const b = registerSentinel(window, createRegistration(node));
+    const c = registerSentinel(window, createRegistration(node, { threshold: 0.75 }));
+    a();
+    expect(intersectionObservers[0].unobserve).not.toHaveBeenCalled();
+    b();
+    expect(intersectionObservers[0].unobserve).toHaveBeenCalledTimes(1);
+    expect(resizeObservers[0].unobserve).not.toHaveBeenCalled();
+    c();
+    expect(intersectionObservers[1].unobserve).toHaveBeenCalledTimes(1);
+    expect(resizeObservers[0].unobserve).toHaveBeenCalledTimes(1);
+  });
+
+  it('accounts for the clipped root border and rechecks the final frame of a transition', () => {
+    const { intersectionObservers } = installObserverMocks();
+    const root = document.createElement('div');
+    root.style.overflowX = root.style.overflowY = 'hidden';
+    Object.defineProperties(root, {
+      clientTop: { value: 10 },
+      clientLeft: { value: 10 },
+      clientWidth: { value: 180 },
+      clientHeight: { value: 180 },
+    });
+    setRect(root, () => new DOMRect(0, 0, 200, 200));
+    const node = document.createElement('div');
+    const onEnter = vi.fn();
+    let top = 201;
+    setRect(node, () => new DOMRect(20, top, 40, 40));
+    const dispose = registerSentinel(root, createRegistration(node, { threshold: 0.75, onEnter }));
+    expect(intersectionObservers[0].options.rootMargin?.split(' ').map(parseFloat)).toEqual([
+      10, 10, 10, 10,
+    ]);
+    top = 170;
+    root.dispatchEvent(new Event('transitionend'));
+    expect(onEnter).toHaveBeenCalledTimes(1);
+    dispose();
+  });
+
+  it('handles a percentage root that changes size before the first frame', () => {
+    const { intersectionObservers } = installObserverMocks();
+    const { runAllFrames } = installQueuedAnimationFrames();
+    const root = document.createElement('div');
+    let height = 200;
+    setRect(root, () => new DOMRect(0, 0, 400, height));
+    const node = document.createElement('div');
+    const dispose = registerSentinel(root, createRegistration(node, { rootMargin: '-10%' }));
+    height = 300;
+    runAllFrames();
+    expect(intersectionObservers).toHaveLength(1);
+    expect(parseFloat(intersectionObservers[0].options.rootMargin!)).toBe(-30);
+    dispose();
+  });
+
+  it('does not reschedule idle work or sample after the final target leaves', () => {
+    const { intersectionObservers } = installObserverMocks();
+    const { runAllFrames, getFrameIds, requestAnimationFrameSpy } = installQueuedAnimationFrames();
+    const dispose = registerSentinel(window, createRegistration(document.createElement('div')));
+    runAllFrames();
+    const observer = intersectionObservers[0];
+    const notify = () => observer.callback([], observer as unknown as IntersectionObserver);
+    expect(getFrameIds()).toHaveLength(0);
+    dispose();
+    notify();
+    expect(requestAnimationFrameSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps scroll-driven observation working without ResizeObserver', () => {
     vi.stubGlobal('ResizeObserver', undefined);
 

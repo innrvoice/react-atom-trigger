@@ -119,6 +119,9 @@ export function ChildModeInteractionHarness({
           <button type="button" onClick={triggerThresholdEnter} disabled={!harnessReady}>
             Trigger Threshold Enter
           </button>
+          <button type="button" onClick={() => scrollVertical(330)} disabled={!harnessReady}>
+            Show 30% of Child
+          </button>
           <button type="button" onClick={triggerLeave} disabled={!harnessReady}>
             Trigger Child Leave
           </button>

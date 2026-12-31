@@ -8,6 +8,12 @@ const meta: Meta<ChildModeDemoProps> = {
   component: ChildModeDemo,
   parameters: {
     layout: 'padded',
+    docs: {
+      description: {
+        component:
+          'Measure a single element in [child mode](https://atomtrigger.visiofutura.com/docs#docs-2-child-mode). A [custom component](https://atomtrigger.visiofutura.com/docs#docs-custom-components) must pass its ref to a DOM element.',
+      },
+    },
     controls: {
       expanded: true,
     },
@@ -32,6 +38,14 @@ export const BasicChildMode: Story = {
 };
 
 export const ThresholdChildMode: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Scroll until 75% of the card is in view, then back to 30%. The card stays active until it leaves completely. See the [threshold rules](https://atomtrigger.visiofutura.com/docs#docs-threshold).',
+      },
+    },
+  },
   args: {
     threshold: 0.75,
   },

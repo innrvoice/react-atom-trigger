@@ -3,40 +3,13 @@
 [![codecov](https://codecov.io/gh/innrvoice/react-atom-trigger/branch/master/graph/badge.svg)](https://codecov.io/gh/innrvoice/react-atom-trigger)
 [![bundle size](https://codecov.io/github/innrvoice/react-atom-trigger/branch/master/graph/bundle/react-atom-trigger-esm/badge.svg)](https://app.codecov.io/github/innrvoice/react-atom-trigger/bundles/master/react-atom-trigger-esm)
 
-`react-atom-trigger` helps with the usual "run some code when this thing enters or leaves view" problem in React.
+[Live examples](https://atomtrigger.visiofutura.com/#examples) · [API reference](https://atomtrigger.visiofutura.com/docs#docs-props) · [Storybook](https://sb.atomtrigger.visiofutura.com/)
 
-It is designed for scroll-triggered UI and viewport-based interactions, focusing on predictable enter/leave behavior in real layouts where scroll, resize and layout shifts all affect visibility.
+Run a callback when an element enters or leaves the viewport or a scroll container in React.
+For example, start an action when 75% of a card comes into view and stop it only when the card leaves completely.
 
-It is a lightweight React alternative to `react-waypoint`.
-
-It can also be used as a higher-level alternative to React Intersection Observer based solutions when you need more predictable scroll-trigger behavior.
-
-## Typical use cases
-
-- scroll-driven UI (sticky headers, scene transitions)
-- triggering animations with precise timing
-- layouts with dynamic content or frequent reflows
-- containers with custom scroll roots
-
-## Breaking changes
-
-`v2` is a breaking release. If you are coming from `v1.x`, please check
-[MIGRATION.md](./MIGRATION.md).
-
-`v2.1` removes the helper hooks `useScrollPosition` and `useViewportSize`. `AtomTrigger` does its own observation and does not depend on those hooks.
-
-If you want to stay on the old API:
-
-```bash
-# pnpm
-pnpm add react-atom-trigger@^1
-
-# npm
-npm install react-atom-trigger@^1
-
-# yarn
-yarn add react-atom-trigger@^1
-```
+Use a marker to detect a section boundary, or wrap a single element to measure the fraction of its area in view.
+Set `rootMargin` to account for a fixed header.
 
 ## Install
 
@@ -51,75 +24,68 @@ npm install react-atom-trigger
 yarn add react-atom-trigger
 ```
 
-The published package does not enforce a specific Node.js engine.
-Runtime compatibility is determined by your React version, browser target and bundler setup.
+The package declares `engines.node >=22.13.0`. Your package manager and its configuration determine how it handles older Node.js versions.
+The React peer dependency covers React 16.8 through 19.x.
 
-The public React compatibility contract for `v2` is the published peer range: React `16.8` through
-`19.x`.
-
-## How it works
-
-`react-atom-trigger` uses a mixed approach.
-
-- Geometry is the real source of truth for `enter` and `leave`.
-- `IntersectionObserver` is only there to wake things up when the browser notices a nearby layout shift. You can think of it as: IntersectionObserver wakes things up, geometry decides what actually happened.
-- `rootMargin` logic is handled by the library itself, so it stays consistent and does not depend on native observer quirks.
-
-In practice this means `AtomTrigger` reacts to:
-
-- scroll
-- window resize
-- root resize
-- sentinel resize
-- nearby layout shifts that move the observed element even if no scroll event happened
-
-This allows it to support margin-aware behavior while still reacting to browser-driven changes.
-
-## When to use vs react-intersection-observer
-
-`react-intersection-observer` is a lightweight React wrapper around the browser’s IntersectionObserver API.
-
-It is a great fit when:
-
-- you only need to know if something is visible
-- async observer timing is acceptable
-- you want a simple hook like `useInView`
-
-However, IntersectionObserver is designed as an asynchronous visibility signal managed by the browser. It does not provide exact geometry-based control over enter/leave transitions.
-
-In fast scroll or layout-heavy UIs, this can lead to missed intermediate states or non-intuitive enter/leave timing.
-
-Use `react-atom-trigger` when:
-
-- you need predictable enter/leave behavior
-- layout shifts should be handled consistently
-- margins and thresholds must behave the same across cases
-- visibility should be derived from actual element geometry rather than observer callbacks
+Upgrading from v1? See the [migration guide](https://github.com/innrvoice/react-atom-trigger/blob/master/MIGRATION.md) for breaking changes in v2 and the removal of helper hooks in v2.1.
+To keep the v1 API, install `react-atom-trigger@^1`.
 
 ## Quick start
+
+Scroll inside this box. At 75% visible area, the card logs `enter`. Scroll back until only 30% remains.
+The card stays active until it is fully outside the box, when it logs `leave`.
 
 ```tsx
 import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
-export function Example() {
+export function CardExample() {
+  const rootRef = React.useRef<HTMLDivElement>(null);
+
+  return (
+    <div ref={rootRef} style={{ height: 240, overflowY: 'auto' }}>
+      <div style={{ height: 300 }}>Scroll down to reveal the card.</div>
+      <AtomTrigger
+        rootRef={rootRef}
+        threshold={0.75}
+        onEnter={() => console.log('enter')}
+        onLeave={() => console.log('leave')}
+      >
+        <article style={{ height: 160 }}>Observed card</article>
+      </AtomTrigger>
+      <div style={{ height: 300 }}>Scroll back up.</div>
+    </div>
+  );
+}
+```
+
+[Try the threshold example in Storybook](https://sb.atomtrigger.visiofutura.com/?path=/story/atomtrigger-demo-child-mode--threshold-child-mode)
+
+### Trigger at a section boundary
+
+Place a marker where the section starts. With a 100 px fixed header, a negative top margin excludes the covered strip.
+Here the window is the root. The marker can emit one `enter` and one `leave`.
+
+```tsx
+import React from 'react';
+import { AtomTrigger } from 'react-atom-trigger';
+
+export function SectionMarker() {
   return (
     <AtomTrigger
-      onEnter={event => {
-        console.log('entered', event);
-      }}
-      onLeave={event => {
-        console.log('left', event);
-      }}
-      rootMargin="0px 0px 160px 0px"
+      rootMargin={[-100, 0, 0, 0]}
       oncePerDirection
+      onEvent={event => console.log(event.type, event.position)}
     />
   );
 }
 ```
 
-If you want an already-visible trigger to behave like a normal first `enter`, pass
-`fireOnInitialVisible`.
+### Handle content already in view
+
+The first measurement establishes the starting state silently by default.
+Set `fireOnInitialVisible` to emit an initial `enter` if the target already meets the entry condition.
+Check `event.isInitial` to distinguish that event from later transitions, including after scroll restoration.
 
 ```tsx
 import React from 'react';
@@ -129,51 +95,36 @@ export function RestoredScrollExample() {
   return (
     <AtomTrigger
       fireOnInitialVisible
-      onEnter={event => {
-        if (event.isInitial) {
-          console.log('started visible after load');
-          return;
-        }
-
-        console.log('entered from scrolling');
-      }}
+      onEnter={event => console.log(event.isInitial ? 'started in view' : 'entered later')}
     />
   );
 }
 ```
 
+## How it works
+
+AtomTrigger measures the overlap between the target and the root rectangle adjusted by `rootMargin`.
+Scroll, resize and browser observer notifications can trigger a new measurement.
+`IntersectionObserver` can signal a boundary crossing even when the layout moves without scrolling.
+The measured rectangles determine which events fire.
+
+Measurements are discrete. A target can cross a boundary and return between measurements.
+Without an observer notification, a position-only change can go unnoticed until another check.
+An overlap does not establish whether a person saw the content or an overlay covered it.
+
+## Choosing a React visibility API
+
+- For a boolean in-view state, consider `useInView` from `react-intersection-observer`. It also offers `useOnInView` for callbacks.
+- Use AtomTrigger when you want an entry threshold, a full exit before `leave`, and event data such as initial visibility, movement and counts.
+- Moving from `react-waypoint`? Set `rootRef` for a scroll container, check whether you need an initial event, and adapt your handlers to the [event payload](https://atomtrigger.visiofutura.com/docs#docs-event-payload).
+
 ## Child mode
 
-If you pass one top-level child, `AtomTrigger` observes that element directly instead of rendering its own sentinel.
+Wrap exactly one element when the threshold should depend on its size. A DOM element such as `<article>` works directly.
+For a custom component, forward the received ref to the DOM node you want to measure.
+Use `React.forwardRef` in React 18 and earlier. In React 19 a function component can also accept `ref` as a prop.
 
-```tsx
-import React from 'react';
-import { AtomTrigger } from 'react-atom-trigger';
-
-export function HeroTrigger() {
-  return (
-    <AtomTrigger threshold={0.75} onEnter={() => console.log('hero is mostly visible')}>
-      <section style={{ minHeight: 240 }}>Hero content</section>
-    </AtomTrigger>
-  );
-}
-```
-
-This is usually the better mode when `threshold` should depend on a real element size.
-
-Intrinsic elements such as `<div>` and `<section>` work automatically.
-
-If you use a custom component, the ref that `AtomTrigger` passes down still has to reach a real DOM
-element:
-
-- in React 19, the component can receive `ref` as a prop and pass it through
-- in React 18 and older, use `React.forwardRef`
-
-If the ref never reaches a DOM node, child mode cannot observe anything.
-
-If a custom child renders a placeholder first and only exposes its DOM node a moment later,
-`AtomTrigger` waits briefly before showing the missing-ref warning so normal async mount flows do
-not get flagged too early.
+If callbacks stay silent, check the ref or try a plain DOM wrapper. See [custom components](https://atomtrigger.visiofutura.com/docs#docs-custom-components).
 
 ## API
 
@@ -190,25 +141,23 @@ interface AtomTriggerProps {
   threshold?: number;
   root?: Element | null;
   rootRef?: React.RefObject<Element | null>;
-  rootMargin?: string | [number, number, number, number];
+  rootMargin?: string | readonly [number, number, number, number];
   className?: string;
 }
 ```
 
 ### Props in short
 
-- `onEnter`, `onLeave`, `onEvent`: trigger callbacks with a rich event payload.
-- `children`: observe one real child element instead of the internal sentinel.
-- `once`: allow only the first transition overall.
-- `oncePerDirection`: allow one `enter` and one `leave`.
-- `fireOnInitialVisible`: emit an initial `enter` when observation starts and the trigger is already active.
-- `disabled`: stop observing without unmounting the component.
-- `threshold`: a number from `0` to `1`. It affects `enter`, not `leave`.
-- `root`: use a specific DOM element as the visible area.
-- `rootRef`: same idea as `root`, but better when the container is created in JSX. If both are passed, `rootRef` wins.
-- `root` / `rootRef`: if you pass one explicitly but it is still `null`, observation pauses until that real root exists. It does not silently fall back to the viewport.
-- `rootMargin`: expand or shrink the effective root. String values use `IntersectionObserver`-style syntax. A four-number array is treated as `[top, right, bottom, left]` in pixels.
-- `className`: applies only to the internal sentinel.
+- `onEnter` and `onLeave` handle individual events. `onEvent` receives both.
+- `children` selects one element to observe. Without a child, the component renders its own marker.
+- `once` allows the first emitted event, including an initial enter if enabled. It takes precedence over `oncePerDirection`.
+- `oncePerDirection` allows one `enter` and one `leave` in either order.
+- `fireOnInitialVisible` emits an initial enter when the target meets the entry condition as observation starts.
+- `disabled` pauses observation without unmounting.
+- `threshold` sets the minimum fraction of target area for `enter` from 0 to 1. The default `0` requires positive overlap. After activation, `leave` requires zero overlap.
+- `root` selects the DOM element that defines the visible area. For a container rendered in JSX, pass `rootRef` instead. If both are present, `rootRef` wins.
+- `rootMargin` adjusts the root edges. Use a string with pixels or percentages, or a four-number tuple in pixels ordered top, right, bottom, left.
+- `className` styles the internal marker.
 
 ## Event payload
 
@@ -239,31 +188,22 @@ type AtomTriggerEntry = {
 };
 ```
 
-The payload is library-owned geometry data. It is not a native `IntersectionObserverEntry`.
+The library computes `entry` from the measured rectangles. Its `source` is `geometry`.
 
 `isInitial` is `true` only for the synthetic first `enter` created by
 `fireOnInitialVisible`.
 
 ## Notes
 
-- In sentinel mode, `threshold` is usually only interesting if your sentinel has real width or height. The default sentinel is almost point-like.
-- The internal sentinel intentionally uses a non-block display so it behaves like a point-like marker instead of stretching into a full-width placeholder.
-- Child mode needs exactly one top-level child and any custom component used there needs to pass the received ref through to a DOM element.
-- In React 19, a plain function component can also work in child mode if it passes the received `ref` prop through to a DOM element.
-- If you pass `root` or `rootRef` explicitly and it is not ready yet, observation pauses instead of falling back to the viewport.
-- `rootMargin` is handled by the library geometry logic. `IntersectionObserver` is only used as a nearby wake-up signal for layout shifts.
+- With no child, AtomTrigger renders a small marker. Give it dimensions with `className` if you need an area threshold on that marker.
+- If `root` or `rootRef.current` is explicitly `null`, observation pauses until the element is available. Omit both to observe the viewport.
+- `movementDirection` describes the target. A target often moves up as you scroll down.
 
 ## Migration from v1
 
-The short version:
-
-1. `callback` became `onEnter`, `onLeave` and `onEvent`.
-2. `behavior` is gone.
-3. `triggerOnce` became `once` or `oncePerDirection`.
-4. `scrollEvent`, `dimensions` and `offset` are gone.
-5. Legacy helper hooks are no longer exported in `v2.1`. Use your app's own scroll or viewport hooks when needed.
-
-For the real upgrade notes and examples, see [MIGRATION.md](./MIGRATION.md).
+Replace `callback` and `behavior` with `onEnter`, `onLeave` or `onEvent`. Replace `triggerOnce` with `once` or `oncePerDirection`.
+Remove `scrollEvent` and `dimensions`. For a 100 px header, change `offset={[100, 0, 0, 0]}` to `rootMargin={[-100, 0, 0, 0]}`.
+See the [v1 migration examples](https://github.com/innrvoice/react-atom-trigger/blob/master/MIGRATION.md).
 
 ## Build output
 
@@ -281,32 +221,23 @@ When the UMD bundle is loaded directly in the browser, the library is exposed as
 
 ### Storybook
 
-Storybook is the easiest way to see how the component behaves.
+Try [sentinel mode](https://sb.atomtrigger.visiofutura.com/?path=/story/atomtrigger-demo-sentinel-mode--default), [child mode](https://sb.atomtrigger.visiofutura.com/?path=/story/atomtrigger-demo-child-mode--threshold-child-mode) or the [animated scene](https://sb.atomtrigger.visiofutura.com/?path=/story/examples-extended-demo--demo).
+AtomTrigger fires the callbacks. The demo animates the scene.
 
-- `AtomTrigger Demo`: regular usage examples.
-- `Extended Demo`: a larger animated interaction demo that shows AtomTrigger driving scene changes,
-  event timing and more realistic scroll-based UI behavior.
-- `Internal Tests`: interaction stories used for local checks and Storybook tests.
-
-To run Storybook locally:
-
-```bash
-pnpm storybook
-```
-
-The latest Storybook build for `react-atom-trigger` is also available at
-[sb.atomtrigger.visiofutura.com](https://sb.atomtrigger.visiofutura.com/).
+Run `pnpm storybook` from the repository for the local demos and internal interaction tests.
 
 ### CodeSandbox
 
-Quick way to tweak it in the browser.
+These editors are standalone copies. Check the installed `react-atom-trigger` version in each sandbox before comparing results with the current build.
 
-- [Basic sentinel example](https://codesandbox.io/p/sandbox/react-atom-trigger-v2-basic-example-9xrzmg)
-- [Child mode threshold example](https://codesandbox.io/p/sandbox/react-atom-trigger-v2-child-mode-threshold-qcpv28)
-- [Fixed header offset example](https://codesandbox.io/p/devbox/react-atom-trigger-v2-fixed-header-offset-62lmrv)
-- [Initial visible on load example](https://codesandbox.io/p/devbox/react-atom-trigger-v2-initial-visible-on-load-ncqjtf)
-- [Horizontal scroll container example](https://codesandbox.io/p/devbox/react-atom-trigger-v2-horizontal-scroll-container-hs33gq)
-- [Layout shift without scroll](https://codesandbox.io/p/sandbox/react-atom-trigger-v2-layout-shift-without-scroll-n5h7mc)
+| Edit an example                                                                                                  | What to look for                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [Basic sentinel](https://codesandbox.io/p/sandbox/react-atom-trigger-v2-basic-example-9xrzmg)                    | Scroll a marker into view and back out.                                                                |
+| [Card threshold](https://codesandbox.io/p/sandbox/react-atom-trigger-v2-child-mode-threshold-qcpv28)             | Enter at 75% and leave at zero overlap. The card needs room to leave the box completely.               |
+| [Fixed header](https://codesandbox.io/p/devbox/react-atom-trigger-v2-fixed-header-offset-62lmrv)                 | Exclude the header with a negative top margin.                                                         |
+| [Initial visibility](https://codesandbox.io/p/devbox/react-atom-trigger-v2-initial-visible-on-load-ncqjtf)       | Check `isInitial` when the marker starts in view.                                                      |
+| [Horizontal container](https://codesandbox.io/p/devbox/react-atom-trigger-v2-horizontal-scroll-container-hs33gq) | Move the target across the left and right edges.                                                       |
+| [Layout shift](https://codesandbox.io/p/sandbox/react-atom-trigger-v2-layout-shift-without-scroll-n5h7mc)        | Expand content above a marker without scrolling. In 2.1.3, the event can wait for another measurement. |
 
 ## Security / SBOM
 
