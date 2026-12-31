@@ -1,0 +1,20 @@
+--- a/dist/chunk-ojHmM-yX.d.ts
++++ b/dist/chunk-ojHmM-yX.d.ts
+@@ -1023,7 +1023,7 @@
+  * provided in meta become optional in stories, while missing required args must be provided at the
+  * story level.
+  */
+-interface ReactMeta<T extends ReactTypes, MetaInput extends ComponentAnnotations<T>> /** @ts-expect-error ReactMeta requires two type parameters, but Meta's constraints differ */ extends Meta<T, MetaInput> {
++interface ReactMeta<T extends ReactTypes, MetaInput extends ComponentAnnotations<T>> extends Meta<T, MetaInput & ComponentAnnotations<T, T['args']>> {
+   /**
+    * Creates a story with a custom render function that takes no args.
+    *
+@@ -1069,7 +1069,7 @@
+    * });
+    * ```
+    */
+-  story<TInput extends Simplify<StoryAnnotations<T, AddMocks<T['args'], MetaInput['args']>, SetOptional<T['args'], keyof T['args'] & keyof MetaInput['args']>>>>(story: TInput /** @ts-expect-error hard */): ReactStory<T, TInput>;
++  story<TInput extends Simplify<StoryAnnotations<T, AddMocks<T['args'], MetaInput['args']>, SetOptional<T['args'], keyof T['args'] & keyof MetaInput['args']>>> & StoryAnnotations<T, T['args']>>(story: TInput): ReactStory<T, TInput>;
+   /**
+    * Creates a story with no additional configuration.
+    *

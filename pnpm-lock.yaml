@@ -15,6 +15,9 @@ overrides:
   source-map-js: 1.2.2
   '@codecov/bundler-plugin-core>zod': 4.6.6
 
+patchedDependencies:
+  '@storybook/react@10.6.10': dea4e4ff00f3549913cc4006a24ca9faeb20f1b801cb57db6ed288820ef376d1
+
 importers:
 
   .:
@@ -3360,7 +3363,7 @@ snapshots:
       '@joshwooding/vite-plugin-react-docgen-typescript': 0.7.0(typescript@5.9.3)(vite@6.4.6(@types/node@20.19.35))
       '@rollup/pluginutils': 5.3.0(rollup@4.60.1)
       '@storybook/builder-vite': 10.6.10(storybook@10.6.10(@types/react@19.2.14)(react@19.2.4))(vite@6.4.6(@types/node@20.19.35))
-      '@storybook/react': 10.6.10(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(storybook@10.6.10(@types/react@19.2.14)(react@19.2.4))(supports-color@7.2.0)(typescript@5.9.3)
+      '@storybook/react': 10.6.10(patch_hash=dea4e4ff00f3549913cc4006a24ca9faeb20f1b801cb57db6ed288820ef376d1)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(storybook@10.6.10(@types/react@19.2.14)(react@19.2.4))(supports-color@7.2.0)(typescript@5.9.3)
       empathic: 2.0.0
       magic-string: 1.4.5
       react: 19.2.4
@@ -3378,7 +3381,7 @@ snapshots:
       - rollup
       - supports-color
 
-  '@storybook/react@10.6.10(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(storybook@10.6.10(@types/react@19.2.14)(react@19.2.4))(supports-color@7.2.0)(typescript@5.9.3)':
+  '@storybook/react@10.6.10(patch_hash=dea4e4ff00f3549913cc4006a24ca9faeb20f1b801cb57db6ed288820ef376d1)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(storybook@10.6.10(@types/react@19.2.14)(react@19.2.4))(supports-color@7.2.0)(typescript@5.9.3)':
     dependencies:
       '@storybook/global': 5.0.0
       '@storybook/react-dom-shim': 10.6.10(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(storybook@10.6.10(@types/react@19.2.14)(react@19.2.4))

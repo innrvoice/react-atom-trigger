@@ -1,4 +1,4 @@
-# Migration Guide: v1 to v2
+# Upgrading to AtomTrigger v2.1
 
 AtomTrigger v2 measures the target and root internally. Remove the v1 scroll state and dimensions and pass callbacks instead.
 Examples marked **v1.x** show the old API for comparison only. Use the **v2.x** examples with the current package.
@@ -15,7 +15,14 @@ An initial enter has `event.isInitial === true` and counts toward `once` and `on
 Scroll, resize and browser observer notifications can trigger measurements. A target can cross and return between checks.
 Do not rely on a callback for every layout change.
 
-## Quick prop map
+## From v2.0 to v2.1
+
+Remove imports of `useScrollPosition`, `useViewportSize`, `ListenerOptions`, `ScrollPosition`, `UseScrollPositionOptions` and `ViewportSize`.
+AtomTrigger handles observation internally. If another part of your app reads scroll coordinates or viewport dimensions, provide those hooks and types there.
+
+## From v1 to v2
+
+### Quick prop map
 
 | v1.x                 | v2.x                                      |
 | -------------------- | ----------------------------------------- |
@@ -30,9 +37,9 @@ Do not rely on a callback for every layout change.
 | `getDebugInfo`       | read data from `AtomTriggerEvent`         |
 | `IAtomTriggerProps`  | `AtomTriggerProps`                        |
 
-## Hook and type changes
+### Hook and type changes
 
-`v2.1` no longer exports scroll or viewport helper hooks. `AtomTrigger` does its own observation internally, so these hooks are not needed for normal trigger usage.
+Remove v1 helper imports. Replace code that used the v1 component's `ScrollEvent`, `Dimensions` and `DebugInfo` types with the fields you need from `AtomTriggerEvent`.
 
 | v1.x                                   | v2.1.x                                    |
 | -------------------------------------- | ----------------------------------------- |
@@ -40,9 +47,6 @@ Do not rely on a callback for every layout change.
 | `useContainerScroll({ containerRef })` | removed, use your app's own scroll hook   |
 | `useWindowDimensions`                  | removed, use your app's own viewport hook |
 | `Options`                              | removed                                   |
-| `ScrollEvent`                          | removed                                   |
-| `Dimensions`                           | removed                                   |
-| `DebugInfo`                            | removed                                   |
 | `log`                                  | removed                                   |
 
 ## Common upgrades

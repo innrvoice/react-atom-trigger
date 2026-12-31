@@ -11,9 +11,10 @@ type Props = {
   margin: string;
   border: number;
   empty: boolean;
+  scale: number;
 };
 
-function LayoutShift({ customRoot, child, horizontal, margin, border, empty }: Props) {
+function LayoutShift({ customRoot, child, horizontal, margin, border, empty, scale }: Props) {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const [events, setEvents] = React.useState<AtomTriggerEvent[]>([]);
   return (
@@ -30,6 +31,8 @@ function LayoutShift({ customRoot, child, horizontal, margin, border, empty }: P
           alignItems: 'center',
           border: border + 'px solid red',
           boxSizing: 'border-box',
+          transform: scale === 1 ? undefined : `scale(${scale})`,
+          transformOrigin: 'top left',
           flexDirection: horizontal ? 'row' : 'column',
           width: customRoot ? 240 : '100vw',
           height: customRoot ? 200 : '100vh',
@@ -76,6 +79,7 @@ const meta = {
     margin: '0px',
     border: 0,
     empty: false,
+    scale: 1,
   },
 } satisfies Meta<Props>;
 
@@ -93,10 +97,10 @@ const play: Story['play'] = async ({ canvas, args }) => {
   const spacer = canvas.getByTestId('spacer');
   const target = spacer.nextElementSibling!;
   const events = canvas.getByTestId('events');
-  const { horizontal, margin, child, border, empty } = args;
+  const { horizontal, margin, child, border, empty, scale } = args;
   await settle();
   const size = horizontal ? root.offsetWidth : root.offsetHeight;
-  const offset = Number.parseFloat(margin) * (margin.endsWith('%') ? size / 100 : 1);
+  const offset = Number.parseFloat(margin) * (margin.endsWith('%') ? size / 100 : 1 / scale);
   const edge = size + offset;
   const position = horizontal ? 'left' : 'top';
   const state = () => [
@@ -113,13 +117,13 @@ const play: Story['play'] = async ({ canvas, args }) => {
   ];
   const initial = state();
   expect(events.textContent).toBe('');
-  expect(target.getBoundingClientRect()[position]).toBe(20 + border);
+  expect(target.getBoundingClientRect()[position]).toBeCloseTo((20 + border) * scale, 1);
 
   const move = async (coordinate: number) => {
     spacer.style.flexBasis = coordinate - border + 'px';
     await Promise.all(spacer.getAnimations().map(animation => animation.finished));
     await settle();
-    expect(target.getBoundingClientRect()[position]).toBeCloseTo(coordinate, 1);
+    expect(target.getBoundingClientRect()[position]).toBeCloseTo(coordinate * scale, 1);
     expect(state()).toEqual(initial);
   };
   const leave = horizontal ? 'leave:right:right' : 'leave:below:down';
@@ -127,7 +131,12 @@ const play: Story['play'] = async ({ canvas, args }) => {
   const log: string[] = [];
   for (let count = 1; count <= 2; count++) {
     if (count === 2) spacer.style.transition = 'flex-basis 80ms linear';
-    await move(count === 1 && !empty ? edge + 40 : edge);
+    if (scale !== 1 && count === 1) {
+      // Approach the boundary while active, before any transitionend can wake the scheduler.
+      await move(edge - 12);
+      expect(events.textContent).toBe('');
+    }
+    await move(count === 1 && !empty && scale <= 1 ? edge + 40 : edge);
     log.push([leave, count - 1, count, false].join(':'));
     await waitFor(() => expect(events.textContent).toBe(log.join(' ')));
     if (child) {
@@ -157,3 +166,26 @@ export const ContainerChild: Story = {
 
 export const BorderedRoot: Story = { args: { customRoot: true, child: true, border: 10 }, play };
 export const EmptyMarker: Story = { args: { customRoot: true, empty: true }, play };
+export const ScaledDownRoot: Story = {
+  args: { customRoot: true, child: true, scale: 0.8 },
+  play,
+};
+export const ScaledUpRoot: Story = {
+  args: { customRoot: true, child: true, scale: 1.25 },
+  play,
+};
+export const ScaledEmptyMarker: Story = {
+  args: { customRoot: true, empty: true, scale: 0.8 },
+  play,
+};
+export const ScaledBorderedRoot: Story = {
+  args: {
+    customRoot: true,
+    child: true,
+    horizontal: true,
+    border: 10,
+    scale: 1.25,
+    margin: '10px',
+  },
+  play,
+};

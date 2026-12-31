@@ -27,7 +27,7 @@ yarn add react-atom-trigger
 The package declares `engines.node >=22.13.0`. Your package manager and its configuration determine how it handles older Node.js versions.
 The React peer dependency covers React 16.8 through 19.x.
 
-Upgrading from v1? See the [migration guide](https://github.com/innrvoice/react-atom-trigger/blob/master/MIGRATION.md) for breaking changes in v2 and the removal of helper hooks in v2.1.
+Upgrading from v1 or v2.0? The [migration guide](https://github.com/innrvoice/react-atom-trigger/blob/master/MIGRATION.md) covers the v2 API and the removal of `useScrollPosition` and `useViewportSize` in v2.1.
 To keep the v1 API, install `react-atom-trigger@^1`.
 
 ## Quick start
@@ -110,6 +110,8 @@ The measured rectangles determine which events fire.
 
 Measurements are discrete. A target can cross a boundary and return between measurements.
 Without an observer notification, a position-only change can go unnoticed until another check.
+Browser rounding near a fractional pixel boundary can delay a notification, especially for a zero-size marker.
+Give the marker a nonzero width and height when you need a precise boundary.
 An overlap does not establish whether a person saw the content or an overlay covered it.
 
 ## Choosing a React visibility API

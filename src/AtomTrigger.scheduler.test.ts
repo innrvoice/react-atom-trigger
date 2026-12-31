@@ -332,6 +332,53 @@ describe('AtomTrigger scheduler helpers', () => {
     dispose();
   });
 
+  it('converts scaled root margins per axis while sampling scroll in viewport pixels', () => {
+    const { intersectionObservers } = installObserverMocks();
+    const root = document.createElement('div');
+    root.style.overflowX = root.style.overflowY = 'hidden';
+    Object.defineProperties(root, {
+      offsetWidth: { value: 200 },
+      offsetHeight: { value: 200 },
+      clientTop: { value: 10 },
+      clientLeft: { value: 10 },
+      clientWidth: { value: 180 },
+      clientHeight: { value: 180 },
+    });
+    setRect(root, () => new DOMRect(0, 0, 250, 160));
+    const node = document.createElement('div');
+    let top = 150;
+    setRect(node, () => new DOMRect(50, top, 50, 32));
+    const onEvent = vi.fn();
+    const dispose = registerSentinel(
+      root,
+      createRegistration(node, { rootMargin: '8px 10% -10% -25px', threshold: 0.75, onEvent }),
+    );
+    top = 120;
+    fireEvent.scroll(root);
+    for (const observer of intersectionObservers) {
+      observer.callback([], observer as unknown as IntersectionObserver);
+    }
+    top = 144;
+    fireEvent.scroll(root);
+    dispose();
+    expect(
+      intersectionObservers.map(({ options }) => options.rootMargin?.split(' ').map(parseFloat)),
+    ).toEqual([
+      [20, 30, -10, -10],
+      [16, 37.5, -8, -12.5],
+    ]);
+    for (const observer of intersectionObservers) {
+      expect(observer.unobserve).toHaveBeenCalledWith(node);
+      expect(observer.disconnect).toHaveBeenCalledTimes(1);
+    }
+    expect(
+      onEvent.mock.calls.map(([event]) => [event.type, event.entry.intersectionRatio]),
+    ).toEqual([
+      ['enter', 0.75],
+      ['leave', 0],
+    ]);
+  });
+
   it('handles a percentage root that changes size before the first frame', () => {
     const { intersectionObservers } = installObserverMocks();
     const { runAllFrames } = installQueuedAnimationFrames();

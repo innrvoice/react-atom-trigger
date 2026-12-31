@@ -13,3 +13,7 @@ overrides:
   # Codecov still requests Zod 3; retain until its schema dependency is patched upstream.
   # Valid enabled/dry-run options and invalid option controls are checked against Zod 4.
   '@codecov/bundler-plugin-core>zod': 4.6.6
+
+# Remove when Storybook's React declarations type-check their Meta and Story generics.
+patchedDependencies:
+  '@storybook/react@10.6.10': patches/storybook-react-10.6.10.patch

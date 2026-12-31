@@ -14,6 +14,8 @@ This measures geometric overlap. An overlay can still hide the target from the u
 Scrolling, resizing and browser observer notifications can trigger measurements.
 `IntersectionObserver` can signal layout shifts without a scroll. AtomTrigger calculates events from the measured rectangles.
 It can miss a transition that starts and ends between measurements. A change in position without an observer notification may only become apparent at the next check.
+Browser rounding near a fractional pixel boundary can delay a notification, especially for a zero-size marker.
+Give the marker a nonzero width and height when you need a precise boundary.
 
 ## Sentinel Mode vs Child Mode
 
