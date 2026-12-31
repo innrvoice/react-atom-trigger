@@ -20,6 +20,15 @@ One sentence about what changes for someone using the library.
 - Who needs to act, what to remove and what to use instead.
 -->
 
+## [2.1.4](https://github.com/innrvoice/react-atom-trigger/releases/tag/v2.1.4) — 2026-12-31
+
+Fixed missed `onEnter` and `onLeave` callbacks when a layout change moves an element across a visibility boundary without scrolling or resizing. For example, collapsing the section above a card can bring it into view.
+
+- Improved detection in scaled scroll containers, near clipped borders and when `overflow` changes.
+- Fixed missed crossings for markers with zero width or height. Browser rounding can still delay a notification at a fractional pixel boundary.
+- Completed `once` triggers stay idle when observation resumes.
+- Updated the examples and migration guide. No changes to your code are required.
+
 ## [2.1.3](https://github.com/innrvoice/react-atom-trigger/releases/tag/v2.1.3) — 2026-05-21
 
 The runtime API is unchanged. GitHub Actions now generates a CycloneDX software bill of materials (SBOM) for version tags.
