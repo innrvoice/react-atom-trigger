@@ -226,18 +226,18 @@ AtomTrigger fires the callbacks. The demo animates the scene.
 
 Run `pnpm storybook` from the repository for the local demos and internal interaction tests.
 
-### CodeSandbox
+### Interactive examples
 
-These editors are standalone copies. Check the installed `react-atom-trigger` version in each sandbox before comparing results with the current build.
+Open an example to try the controls and inspect its event log. Expand **View source code** to copy the TSX and CSS.
 
-| Edit an example                                                                                                  | What to look for                                                                                       |
-| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [Basic sentinel](https://codesandbox.io/p/sandbox/react-atom-trigger-v2-basic-example-9xrzmg)                    | Scroll a marker into view and back out.                                                                |
-| [Card threshold](https://codesandbox.io/p/sandbox/react-atom-trigger-v2-child-mode-threshold-qcpv28)             | Enter at 75% and leave at zero overlap. The card needs room to leave the box completely.               |
-| [Fixed header](https://codesandbox.io/p/devbox/react-atom-trigger-v2-fixed-header-offset-62lmrv)                 | Exclude the header with a negative top margin.                                                         |
-| [Initial visibility](https://codesandbox.io/p/devbox/react-atom-trigger-v2-initial-visible-on-load-ncqjtf)       | Check `isInitial` when the marker starts in view.                                                      |
-| [Horizontal container](https://codesandbox.io/p/devbox/react-atom-trigger-v2-horizontal-scroll-container-hs33gq) | Move the target across the left and right edges.                                                       |
-| [Layout shift](https://codesandbox.io/p/sandbox/react-atom-trigger-v2-layout-shift-without-scroll-n5h7mc)        | Expand content above a marker without scrolling. In 2.1.3, the event can wait for another measurement. |
+| Live example                                                                                     | What to look for                                                                                      |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| [Basic sentinel](https://atomtrigger.visiofutura.com/#example-basic-sentinel)                    | Scroll a marker into view and back out.                                                               |
+| [Card threshold](https://atomtrigger.visiofutura.com/#example-child-mode-threshold)              | Enter at 75%, stay active at 30% and leave at zero overlap.                                           |
+| [Fixed header](https://atomtrigger.visiofutura.com/#example-fixed-header-offset)                 | Exclude the 96 px header with a negative top margin.                                                  |
+| [Initial visibility](https://atomtrigger.visiofutura.com/#example-initial-visible-on-load)       | Check `isInitial` when the marker starts in view.                                                     |
+| [Horizontal container](https://atomtrigger.visiofutura.com/#example-horizontal-scroll-container) | Move the target across the left and right edges.                                                      |
+| [Layout shift](https://atomtrigger.visiofutura.com/#example-layout-shift-without-scroll)         | Expand content above a marker without scrolling. In 2.1.3 the event can wait for another measurement. |
 
 ## Security / SBOM
 
