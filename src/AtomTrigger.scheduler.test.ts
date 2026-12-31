@@ -366,8 +366,9 @@ describe('AtomTrigger scheduler helpers', () => {
     ['visible', 'clip', 10, 1, [10, 0]],
     ['clip', 'visible', 10, 1, [10, 0]],
     ['clip', 'clip', 0, 1, [0]],
-    ['hidden', 'hidden', 10, 1, [10]],
-    ['auto', 'auto', 10, 1, [10]],
+    ['visible', 'visible', 10, 1, [10, 0]],
+    ['hidden', 'hidden', 10, 1, [10, 0]],
+    ['auto', 'auto', 10, 1, [10, 0]],
     ['clip', 'visible', 10, 2, [20, 40, 10]],
   ] as const)(
     'shares distinct margins for overflow %s %s, border %i, scale %i',
@@ -470,6 +471,8 @@ describe('AtomTrigger scheduler helpers', () => {
     ).toEqual([
       [20, 30, -10, -10],
       [16, 37.5, -8, -12.5],
+      [10, 20, -20, -20],
+      [8, 25, -16, -25],
     ]);
     for (const observer of intersectionObservers) {
       expect(observer.unobserve).toHaveBeenCalledWith(node);

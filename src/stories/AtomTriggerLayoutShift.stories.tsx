@@ -12,10 +12,21 @@ type Props = {
   border: number;
   empty: boolean;
   line?: boolean;
+  changeOverflow?: boolean;
   scale: number;
 };
 
-function LayoutShift({ customRoot, child, horizontal, margin, border, empty, line, scale }: Props) {
+function LayoutShift({
+  customRoot,
+  child,
+  horizontal,
+  margin,
+  border,
+  empty,
+  line,
+  scale,
+  changeOverflow,
+}: Props) {
   const width = line && !horizontal ? 0 : 40;
   const height = line && horizontal ? 0 : 40;
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -39,7 +50,7 @@ function LayoutShift({ customRoot, child, horizontal, margin, border, empty, lin
           flexDirection: horizontal ? 'row' : 'column',
           width: customRoot ? 240 : '100vw',
           height: customRoot ? 200 : '100vh',
-          overflow: customRoot ? 'hidden' : 'visible',
+          overflow: customRoot && !changeOverflow ? 'hidden' : 'visible',
         }}
       >
         <div data-testid="spacer" style={{ flex: '0 0 20px' }} />
@@ -132,6 +143,13 @@ const play: Story['play'] = async ({ canvas, args }) => {
   const leave = horizontal ? 'leave:right:right' : 'leave:below:down';
   const enter = horizontal ? 'enter:inside:left' : 'enter:inside:up';
   const log: string[] = [];
+  if (args.changeOverflow) {
+    root.style.overflow = 'hidden';
+    await settle();
+    // Cross the inner edge first. The outer edge still overlaps by five pixels.
+    await move(edge - 5);
+    expect(events.textContent).toBe('');
+  }
   for (let count = 1; count <= 2; count++) {
     if (count === 2) spacer.style.transition = 'flex-basis 80ms linear';
     if (scale !== 1 && count === 1) {
@@ -173,6 +191,10 @@ export const ContainerChild: Story = {
 };
 
 export const BorderedRoot: Story = { args: { customRoot: true, child: true, border: 10 }, play };
+export const ChangingOverflow: Story = {
+  args: { customRoot: true, child: true, border: 10, changeOverflow: true },
+  play,
+};
 export const EmptyMarker: Story = { args: { customRoot: true, empty: true }, play };
 export const ZeroWidthChild: Story = { args: { customRoot: true, child: true, line: true }, play };
 export const ZeroHeightMarker: Story = {

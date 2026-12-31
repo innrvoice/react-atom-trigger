@@ -35,7 +35,6 @@ export function createIntersectionTracker(root: Element | null, notify: () => vo
   const groups = new Map<string, Group>();
   const subscriptions = new Map<SentinelRegistration, Subscription>();
   let inset = [0, 0, 0, 0];
-  let usesClip = false;
   let scaleX = 1;
   let scaleY = 1;
 
@@ -49,13 +48,7 @@ export function createIntersectionTracker(root: Element | null, notify: () => vo
     scaleY = bounds.height && Math.abs(bounds.height - height) > 0.5 ? bounds.height / height : 1;
     // A scrolling root's native intersection area excludes borders and scrollbars.
     // AtomTrigger measures the outer rectangle, so compensate in the wake-up signal.
-    const style = getComputedStyle(root);
-    usesClip = style.overflowX === 'clip' || style.overflowY === 'clip';
-    if (
-      (style.overflowX === 'visible' && style.overflowY === 'visible') ||
-      !root.clientWidth ||
-      !root.clientHeight
-    ) {
+    if (!root.clientWidth || !root.clientHeight) {
       inset = [0, 0, 0, 0];
       return;
     }
@@ -141,8 +134,9 @@ export function createIntersectionTracker(root: Element | null, notify: () => vo
     for (const offset of offsets) {
       addMargin(offset, 1, 1);
       if (scaled) addMargin(offset, scaleX, scaleY);
-      // With overflow: clip on either axis, some engines use the border box.
-      if (usesClip && inset.some(Boolean)) {
+      // Overflow can switch the native edge without resizing the root.
+      // Track both boxes when they differ, including engines that differ on clip.
+      if (inset.some(Boolean)) {
         addMargin(offset, 1, 1, false);
         if (scaled) addMargin(offset, scaleX, scaleY, false);
       }
