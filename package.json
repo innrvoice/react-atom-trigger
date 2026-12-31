@@ -30,6 +30,7 @@
   },
   "files": [
     "lib",
+    "CHANGELOG.md",
     "MIGRATION.md"
   ],
   "type": "module",

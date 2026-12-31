@@ -3,7 +3,7 @@
 [![codecov](https://codecov.io/gh/innrvoice/react-atom-trigger/branch/master/graph/badge.svg)](https://codecov.io/gh/innrvoice/react-atom-trigger)
 [![bundle size](https://codecov.io/github/innrvoice/react-atom-trigger/branch/master/graph/bundle/react-atom-trigger-esm/badge.svg)](https://app.codecov.io/github/innrvoice/react-atom-trigger/bundles/master/react-atom-trigger-esm)
 
-[Live examples](https://atomtrigger.visiofutura.com/#examples) · [API reference](https://atomtrigger.visiofutura.com/docs#docs-props) · [Storybook](https://sb.atomtrigger.visiofutura.com/)
+[Live examples](https://atomtrigger.visiofutura.com/#examples) · [API reference](https://atomtrigger.visiofutura.com/docs#docs-props) · [Changelog](https://github.com/innrvoice/react-atom-trigger/blob/master/CHANGELOG.md) · [Storybook](https://sb.atomtrigger.visiofutura.com/)
 
 Run a callback when an element enters or leaves the viewport or a scroll container in React.
 For example, start an action when 75% of a card comes into view and stop it only when the card leaves completely.
