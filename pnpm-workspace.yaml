@@ -7,7 +7,7 @@ overrides:
   picomatch: ^4.0.4
   'jsdom>undici': 7.30.1
   # Remove when docgen accepts patched glob upstream; globSync include/ignore is verified.
-  '@joshwooding/vite-plugin-react-docgen-typescript>glob': 14.0.6
+  '@joshwooding/vite-plugin-react-docgen-typescript>glob': 15.0.20
   'oxfmt>tinypool': 2.1.2
   source-map-js: 1.2.2
   # Codecov still requests Zod 3; retain until its schema dependency is patched upstream.
