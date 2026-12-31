@@ -138,7 +138,14 @@ function createRootScheduler(target: SchedulerTarget): RootScheduler {
   // A zero-area marker can pass the native boundary by a fraction of a pixel
   // before a CSS transition settles on our exact geometry boundary.
   const settleEvents = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'];
-  const handleSettledLayout = () => queueSample('geometry-change');
+  const handleSettledLayout = (event: Event) => {
+    // Hover fades anywhere in the root must not remeasure every registration.
+    if ('propertyName' in event) {
+      const property = event.propertyName;
+      if (property === 'opacity' || property === 'color' || property === 'background-color') return;
+    }
+    queueSample('geometry-change');
+  };
   for (const name of settleEvents) target.addEventListener(name, handleSettledLayout, true);
 
   target.addEventListener('scroll', handleScroll, { passive: true });

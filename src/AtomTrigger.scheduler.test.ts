@@ -267,6 +267,35 @@ describe('AtomTrigger scheduler helpers', () => {
     expect(threshold.disconnect).toHaveBeenCalledTimes(1);
   });
 
+  it('updates line thresholds on resize without re-observing on every sample', () => {
+    const { intersectionObservers, resizeObservers } = installObserverMocks();
+    const node = document.createElement('div');
+    const root = document.createElement('div');
+    let length = 40;
+    setRect(node, () => new DOMRect(10, 10, 0, length));
+    setRect(root, () => new DOMRect(0, 0, 200, 200));
+    const dispose = registerSentinel(root, createRegistration(node, { threshold: 0.75 }));
+    const margins = () =>
+      intersectionObservers.map(io => io.options.rootMargin?.split(' ').map(parseFloat));
+    expect(margins()).toEqual([
+      [-1, -1, -1, 0],
+      [-30, -1, -30, 0],
+    ]);
+    length = 160;
+    resizeObservers[0].callback([], resizeObservers[0] as unknown as ResizeObserver);
+    expect(margins().slice(2)).toEqual([
+      [-1, -1, -1, 0],
+      [-120, -1, 0, 0],
+      [0, -1, -120, 0],
+    ]);
+    for (const io of intersectionObservers.slice(2)) {
+      io.callback([], io as unknown as IntersectionObserver);
+    }
+    expect(intersectionObservers).toHaveLength(5);
+    dispose();
+    for (const io of intersectionObservers) expect(io.disconnect).toHaveBeenCalledTimes(1);
+  });
+
   it('resolves percentages on the correct axis and renews only affected groups on root resize', () => {
     const { intersectionObservers, resizeObservers } = installObserverMocks();
     const root = document.createElement('div');
@@ -330,6 +359,81 @@ describe('AtomTrigger scheduler helpers', () => {
     root.dispatchEvent(new Event('transitionend'));
     expect(onEnter).toHaveBeenCalledTimes(1);
     dispose();
+  });
+
+  it.each([
+    ['clip', 'clip', 10, 1, [10, 0]],
+    ['visible', 'clip', 10, 1, [10, 0]],
+    ['clip', 'visible', 10, 1, [10, 0]],
+    ['clip', 'clip', 0, 1, [0]],
+    ['hidden', 'hidden', 10, 1, [10]],
+    ['auto', 'auto', 10, 1, [10]],
+    ['clip', 'visible', 10, 2, [20, 40, 10]],
+  ] as const)(
+    'shares distinct margins for overflow %s %s, border %i, scale %i',
+    (x, y, border, scale, expected) => {
+      const { intersectionObservers } = installObserverMocks();
+      const root = document.createElement('div');
+      root.style.overflowX = x;
+      root.style.overflowY = y;
+      Object.defineProperties(root, {
+        offsetWidth: { value: 200 },
+        offsetHeight: { value: 200 },
+        clientTop: { value: border },
+        clientLeft: { value: border },
+        clientWidth: { value: 200 - 2 * border },
+        clientHeight: { value: 200 - 2 * border },
+      });
+      setRect(root, () => new DOMRect(0, 0, 200 * scale, 200 * scale));
+      const subscribe = () => {
+        const node = document.createElement('div');
+        setRect(node, () => new DOMRect(30, 30, 40, 40));
+        return registerSentinel(
+          root,
+          createRegistration(node, { threshold: 0.75, rootMargin: scale === 2 ? '20px' : '0px' }),
+        );
+      };
+      const a = subscribe();
+      const b = subscribe();
+      try {
+        expect(
+          intersectionObservers.map(({ options }) =>
+            options.rootMargin?.split(' ').map(parseFloat),
+          ),
+        ).toEqual(expected.map(margin => [margin, margin, margin, margin]));
+        a();
+        for (const observer of intersectionObservers) {
+          expect(observer.observe).toHaveBeenCalledTimes(2);
+          expect(observer.disconnect).not.toHaveBeenCalled();
+        }
+      } finally {
+        a();
+        b();
+      }
+      for (const observer of intersectionObservers) {
+        expect(observer.disconnect).toHaveBeenCalledTimes(1);
+      }
+    },
+  );
+
+  it('ignores paint-only transitions while rechecking geometry after a transform', () => {
+    const node = document.createElement('div');
+    const rect = vi.fn(() => new DOMRect(0, 0, 20, 20));
+    setRect(node, rect);
+    const dispose = registerSentinel(window, createRegistration(node));
+    try {
+      rect.mockClear();
+      for (const propertyName of ['opacity', 'color', 'background-color']) {
+        window.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName }));
+      }
+      expect(rect).not.toHaveBeenCalled();
+      window.dispatchEvent(
+        Object.assign(new Event('transitioncancel'), { propertyName: 'transform' }),
+      );
+      expect(rect).toHaveBeenCalledTimes(1);
+    } finally {
+      dispose();
+    }
   });
 
   it('converts scaled root margins per axis while sampling scroll in viewport pixels', () => {

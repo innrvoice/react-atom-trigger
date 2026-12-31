@@ -11,15 +11,18 @@ type Props = {
   margin: string;
   border: number;
   empty: boolean;
+  line?: boolean;
   scale: number;
 };
 
-function LayoutShift({ customRoot, child, horizontal, margin, border, empty, scale }: Props) {
+function LayoutShift({ customRoot, child, horizontal, margin, border, empty, line, scale }: Props) {
+  const width = line && !horizontal ? 0 : 40;
+  const height = line && horizontal ? 0 : 40;
   const rootRef = React.useRef<HTMLDivElement>(null);
   const [events, setEvents] = React.useState<AtomTriggerEvent[]>([]);
   return (
     <>
-      <style>{'.shift-target { width: 40px; height: 40px; flex: none; background: teal; }'}</style>
+      <style>{`.shift-target { width: ${width}px; height: ${height}px; flex: none; background: teal; }`}</style>
       <div
         ref={rootRef}
         data-testid="root"
@@ -43,7 +46,7 @@ function LayoutShift({ customRoot, child, horizontal, margin, border, empty, sca
         <AtomTrigger
           rootRef={customRoot ? rootRef : undefined}
           rootMargin={margin}
-          threshold={child ? 0.75 : 0}
+          threshold={child || line ? 0.75 : 0}
           className={child || empty ? undefined : 'shift-target'}
           onEvent={event => setEvents(previous => [...previous, event])}
         >
@@ -97,7 +100,7 @@ const play: Story['play'] = async ({ canvas, args }) => {
   const spacer = canvas.getByTestId('spacer');
   const target = spacer.nextElementSibling!;
   const events = canvas.getByTestId('events');
-  const { horizontal, margin, child, border, empty, scale } = args;
+  const { horizontal, margin, child, border, empty, line, scale } = args;
   await settle();
   const size = horizontal ? root.offsetWidth : root.offsetHeight;
   const offset = Number.parseFloat(margin) * (margin.endsWith('%') ? size / 100 : 1 / scale);
@@ -136,10 +139,15 @@ const play: Story['play'] = async ({ canvas, args }) => {
       await move(edge - 12);
       expect(events.textContent).toBe('');
     }
-    await move(count === 1 && !empty && scale <= 1 ? edge + 40 : edge);
+    if (line) {
+      await move(edge - 1);
+      expect(events.textContent).toBe(log.join(' '));
+    }
+    await move(count === 1 && !empty && !line && scale <= 1 ? edge + 40 : edge);
     log.push([leave, count - 1, count, false].join(':'));
     await waitFor(() => expect(events.textContent).toBe(log.join(' ')));
-    if (child) {
+    if (line) await move(edge + 10);
+    if (child || line) {
       await move(edge - 29);
       expect(events.textContent).toBe(log.join(' '));
     }
@@ -166,6 +174,11 @@ export const ContainerChild: Story = {
 
 export const BorderedRoot: Story = { args: { customRoot: true, child: true, border: 10 }, play };
 export const EmptyMarker: Story = { args: { customRoot: true, empty: true }, play };
+export const ZeroWidthChild: Story = { args: { customRoot: true, child: true, line: true }, play };
+export const ZeroHeightMarker: Story = {
+  args: { customRoot: true, horizontal: true, line: true },
+  play,
+};
 export const ScaledDownRoot: Story = {
   args: { customRoot: true, child: true, scale: 0.8 },
   play,
