@@ -179,7 +179,7 @@ An initial enter has `event.isInitial === true`. It counts toward `once` and use
 import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
-export function RestoredStateExample() {
+export function RestoredStateExample(): React.ReactElement {
   return (
     <AtomTrigger
       fireOnInitialVisible

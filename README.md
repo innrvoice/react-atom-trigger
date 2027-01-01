@@ -39,7 +39,7 @@ Place this section below the visible part of the page and scroll down.
 import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
-export function Pricing() {
+export function Pricing(): React.ReactElement {
   return (
     <AtomTrigger onEnter={() => console.log('Pricing entered the viewport')}>
       <section>Pricing</section>
@@ -92,7 +92,7 @@ Here the window is the root. The marker can emit one `enter` and one `leave`.
 import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
-export function SectionMarker() {
+export function SectionMarker(): React.ReactElement {
   return (
     <AtomTrigger
       rootMargin={[-100, 0, 0, 0]}
@@ -113,7 +113,7 @@ Check `event.isInitial` to distinguish that event from later transitions, includ
 import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
-export function RestoredScrollExample() {
+export function RestoredScrollExample(): React.ReactElement {
   return (
     <AtomTrigger
       fireOnInitialVisible
