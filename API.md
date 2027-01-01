@@ -99,7 +99,7 @@ export function CardExample() {
 **This component drops the ref.** The card renders but AtomTrigger cannot measure it.
 
 ```tsx
-// Counterexample: this component does not forward its ref.
+// This counterexample drops the ref, so AtomTrigger cannot measure the card.
 function Card({ children }: { children: React.ReactNode }) {
   return <div>{children}</div>;
 }
@@ -238,11 +238,11 @@ Pass the same ref to the panel's `ref` and AtomTrigger's `rootRef`. Scroll down 
 When Pricing appears at the bottom of the panel, `onEnter` fires even though the page hasn't moved.
 
 ```tsx
-import { useRef } from 'react';
+import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
 export function PricingPanel() {
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
 
   return (
     <div ref={panelRef} style={{ height: 300, overflowY: 'auto' }}>
@@ -269,18 +269,19 @@ Run `getElementById` in the browser after the panel exists, then render `Pricing
 Scrolling the panel triggers the same callback as in the `rootRef` example.
 
 ```tsx
+import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
 const panel = document.getElementById('pricing-panel');
 
 export function PricingPage() {
   return (
-    <>
+    <React.Fragment>
       <div style={{ height: 600 }}>Scroll down for pricing</div>
       <AtomTrigger root={panel} onEnter={() => console.log('Pricing entered the panel')}>
         <section>Pricing</section>
       </AtomTrigger>
-    </>
+    </React.Fragment>
   );
 }
 ```
@@ -358,7 +359,8 @@ The number of emitted enter and leave events, including the current event.
 
 ## Migrating from react-waypoint
 
-Replace a boundary marker with a sentinel. Pass the previous scrollable ancestor as `root` or use `rootRef` for a container rendered in JSX.
+Replace a boundary marker with a sentinel. For the browser viewport, omit both `root` and `rootRef`.
+For a scroll container, pass a React ref to `rootRef` or the DOM element itself to `root`.
 For a 100 px fixed header, replace a 100 px top offset with `rootMargin="-100px 0px 0px 0px"`. Use `fireOnInitialVisible` to get an initial callback when the marker already meets the entry condition.
 
 ## Upgrading from AtomTrigger v1 or v2.0
