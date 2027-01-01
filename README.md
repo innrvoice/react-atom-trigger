@@ -32,6 +32,28 @@ To keep the v1 API, install `react-atom-trigger@^1`.
 
 ## Quick start
 
+For ordinary page scrolling, omit both `root` and `rootRef`. AtomTrigger measures visibility against the browser viewport.
+Place this section below the visible part of the page and scroll down.
+
+```tsx
+import React from 'react';
+import { AtomTrigger } from 'react-atom-trigger';
+
+export function Pricing(): React.ReactElement {
+  return (
+    <AtomTrigger onEnter={() => console.log('Pricing entered the viewport')}>
+      <section>Pricing</section>
+    </AtomTrigger>
+  );
+}
+```
+
+### Observe a card inside a scrollable panel
+
+If React renders the panel, pass the same ref to the panel's `ref` and AtomTrigger's `rootRef`.
+If the panel already exists in the host page, pass its DOM element to `root` instead.
+[Compare the three examples](https://atomtrigger.visiofutura.com/docs#docs-viewport).
+
 Scroll inside this box. At 75% visible area, the card logs `enter`. Scroll back until only 30% remains.
 The card stays active until it is fully outside the box, when it logs `leave`.
 
@@ -70,7 +92,7 @@ Here the window is the root. The marker can emit one `enter` and one `leave`.
 import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
-export function SectionMarker() {
+export function SectionMarker(): React.ReactElement {
   return (
     <AtomTrigger
       rootMargin={[-100, 0, 0, 0]}
@@ -91,7 +113,7 @@ Check `event.isInitial` to distinguish that event from later transitions, includ
 import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
-export function RestoredScrollExample() {
+export function RestoredScrollExample(): React.ReactElement {
   return (
     <AtomTrigger
       fireOnInitialVisible
@@ -157,7 +179,7 @@ interface AtomTriggerProps {
 - `fireOnInitialVisible` emits an initial enter when the target meets the entry condition as observation starts.
 - `disabled` pauses observation without unmounting.
 - `threshold` sets the minimum fraction of target area for `enter` from 0 to 1. The default `0` requires positive overlap. After activation, `leave` requires zero overlap.
-- `root` selects the DOM element that defines the visible area. For a container rendered in JSX, pass `rootRef` instead. If both are present, `rootRef` wins.
+- Omit `rootRef` and `root` to use the browser viewport. Use `rootRef` for a React ref or `root` for an existing DOM element. If both are present, `rootRef` wins.
 - `rootMargin` adjusts the root edges. Use a string with pixels or percentages, or a four-number tuple in pixels ordered top, right, bottom, left.
 - `className` styles the internal marker.
 
@@ -232,14 +254,14 @@ Run `pnpm storybook` from the repository for the local demos and internal intera
 
 Open an example to try the controls and inspect its event log. Expand **View source code** to copy the TSX and CSS.
 
-| Live example                                                                                     | What to look for                                                                                      |
-| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| [Basic sentinel](https://atomtrigger.visiofutura.com/#example-basic-sentinel)                    | Scroll a marker into view and back out.                                                               |
-| [Card threshold](https://atomtrigger.visiofutura.com/#example-child-mode-threshold)              | Enter at 75%, stay active at 30% and leave at zero overlap.                                           |
-| [Fixed header](https://atomtrigger.visiofutura.com/#example-fixed-header-offset)                 | Exclude the 96 px header with a negative top margin.                                                  |
-| [Initial visibility](https://atomtrigger.visiofutura.com/#example-initial-visible-on-load)       | Check `isInitial` when the marker starts in view.                                                     |
-| [Horizontal container](https://atomtrigger.visiofutura.com/#example-horizontal-scroll-container) | Move the target across the left and right edges.                                                      |
-| [Layout shift](https://atomtrigger.visiofutura.com/#example-layout-shift-without-scroll)         | Expand content above a marker without scrolling. In 2.1.3 the event can wait for another measurement. |
+| Live example                                                                                     | What to look for                                                                         |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| [Basic sentinel](https://atomtrigger.visiofutura.com/#example-basic-sentinel)                    | Scroll a marker into view and back out.                                                  |
+| [Card threshold](https://atomtrigger.visiofutura.com/#example-child-mode-threshold)              | Enter at 75%, stay active at 30% and leave at zero overlap.                              |
+| [Fixed header](https://atomtrigger.visiofutura.com/#example-fixed-header-offset)                 | Exclude the 96 px header with a negative top margin.                                     |
+| [Initial visibility](https://atomtrigger.visiofutura.com/#example-initial-visible-on-load)       | Check `isInitial` when the marker starts in view.                                        |
+| [Horizontal container](https://atomtrigger.visiofutura.com/#example-horizontal-scroll-container) | Move the target across the left and right edges.                                         |
+| [Layout shift](https://atomtrigger.visiofutura.com/#example-layout-shift-without-scroll)         | Expand and collapse content above a marker to trigger leave and enter without scrolling. |
 
 ## Security / SBOM
 

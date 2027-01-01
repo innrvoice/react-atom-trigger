@@ -17,6 +17,11 @@ It can miss a transition that starts and ends between measurements. A change in 
 Browser rounding near a fractional pixel boundary can delay a notification, especially for a zero-size marker.
 Give the marker a nonzero width and height when you need a precise boundary.
 
+## When to use a callback
+
+Use an event to load the next page, start a video once a card reaches the entry threshold or pause it when the entire card leaves.
+For continuous progress, sample the scroll position separately. AtomTrigger emits discrete events.
+
 ## Sentinel Mode vs Child Mode
 
 Use a sentinel for a section boundary and a single child for a percentage of an element's area.
@@ -24,7 +29,7 @@ The JSX fragments below assume `import { AtomTrigger } from 'react-atom-trigger'
 
 ### 1. Sentinel Mode
 
-If you render it like this:
+Place a marker where the next section starts.
 
 ```tsx
 <AtomTrigger onEnter={() => console.log('entered')} />
@@ -91,9 +96,10 @@ export function CardExample() {
 }
 ```
 
-**Counterexample — the component drops the ref.** The card renders but AtomTrigger cannot measure it.
+**This component drops the ref.** The card renders but AtomTrigger cannot measure it.
 
 ```tsx
+// This counterexample drops the ref, so AtomTrigger cannot measure the card.
 function Card({ children }: { children: React.ReactNode }) {
   return <div>{children}</div>;
 }
@@ -173,7 +179,7 @@ An initial enter has `event.isInitial === true`. It counts toward `once` and use
 import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
-export function RestoredStateExample() {
+export function RestoredStateExample(): React.ReactElement {
   return (
     <AtomTrigger
       fireOnInitialVisible
@@ -199,15 +205,12 @@ Pauses observation while the component remains mounted. When observation resumes
 The intersection ratio is the area of the target inside the adjusted root divided by the target's total area.
 A threshold of `0` (the default) requires some positive overlap. For values above `0` through `1`, the measured ratio must reach or exceed the threshold to activate the target.
 
-For a card starting outside with `threshold={0.75}`:
+Follow a card starting outside the root with `threshold={0.75}`.
 
-| Area inside the root | Active | Event   |
-| -------------------- | ------ | ------- |
-| 0%                   | No     | None    |
-| 74%                  | No     | None    |
-| 75%                  | Yes    | `enter` |
-| 30%                  | Yes    | None    |
-| 0%                   | No     | `leave` |
+- At 0% and then 74%, the card is inactive.
+- The first measurement at or above 75% emits `enter`.
+- Back at 30%, the card stays active.
+- At 0%, the card emits `leave` and becomes inactive.
 
 A card twice as tall as the adjusted root can have at most 50% of its area inside it.
 Use a lower threshold or a marker if the card cannot fit.
@@ -216,48 +219,75 @@ Use a lower threshold or a marker if the card cannot fit.
 
 A marker measures its own area. For a percentage of a card, wrap the card in `AtomTrigger`.
 
-### `root`
+### Browser viewport (default)
 
-Omit both `root` and `rootRef` for the browser viewport. Pass a DOM element to measure relative to its bounding rectangle.
-Passing `root={null}` pauses observation until you supply an element.
+**Scrolling the page?** Omit both `root` and `rootRef`. AtomTrigger measures visibility against the browser viewport.
+Place the Pricing section below the visible part of the page and scroll down. By default, `onEnter` fires when any part of the section comes into view.
 
 ```tsx
-import React from 'react';
-import { AtomTrigger } from 'react-atom-trigger';
-
-export function ContainerMarker({ containerElement }: { containerElement: HTMLDivElement | null }) {
-  return <AtomTrigger root={containerElement} onEnter={() => console.log('entered container')} />;
-}
+<AtomTrigger onEnter={() => console.log('Pricing entered the viewport')}>
+  <section>Pricing</section>
+</AtomTrigger>
 ```
 
 ### `rootRef`
 
-Use a ref for a container rendered in JSX. If both props are supplied, `rootRef` takes precedence.
+**Scrolling inside a panel?** Use `rootRef` to measure visibility inside a panel rendered by React. For ordinary page scrolling, omit both `rootRef` and `root`.
+
+Pass the same ref to the panel's `ref` and AtomTrigger's `rootRef`. Scroll down inside the panel.
+When Pricing appears at the bottom of the panel, `onEnter` fires even though the page hasn't moved.
 
 ```tsx
 import React from 'react';
 import { AtomTrigger } from 'react-atom-trigger';
 
-export function ScrollBox() {
-  const containerRef = React.useRef<HTMLDivElement>(null);
+export function PricingPanel() {
+  const panelRef = React.useRef<HTMLDivElement>(null);
 
   return (
-    <div ref={containerRef} style={{ height: 320, overflowY: 'auto' }}>
-      <div style={{ height: 600 }} />
-      <AtomTrigger
-        rootRef={containerRef}
-        onEnter={() => {
-          console.log('entered scroll box');
-        }}
-      />
-      <div style={{ height: 600 }} />
+    <div ref={panelRef} style={{ height: 300, overflowY: 'auto' }}>
+      <div style={{ height: 600 }}>Scroll down for pricing</div>
+      <AtomTrigger rootRef={panelRef} onEnter={() => console.log('Pricing entered the panel')}>
+        <section>Pricing</section>
+      </AtomTrigger>
     </div>
   );
 }
 ```
 
-If `rootRef.current` is still `null`, observation pauses until the ref resolves to a real DOM
-element.
+### `root`
+
+**Already have the DOM element?** Pass it directly to `root`. For example, the HTML page hosting your React app might already have a scrollable panel.
+
+```html
+<div id="pricing-panel" style="height: 300px; overflow-y: auto">
+  <div id="app"></div>
+</div>
+```
+
+Run `getElementById` in the browser after the panel exists, then render `PricingPage` inside `#app`.
+Scrolling the panel triggers the same callback as in the `rootRef` example.
+
+```tsx
+import React from 'react';
+import { AtomTrigger } from 'react-atom-trigger';
+
+const panel = document.getElementById('pricing-panel');
+
+export function PricingPage() {
+  return (
+    <React.Fragment>
+      <div style={{ height: 600 }}>Scroll down for pricing</div>
+      <AtomTrigger root={panel} onEnter={() => console.log('Pricing entered the panel')}>
+        <section>Pricing</section>
+      </AtomTrigger>
+    </React.Fragment>
+  );
+}
+```
+
+If the ID is missing, `getElementById` returns `null`. Passing `root={null}` pauses observation until you pass an element.
+The same pause applies while `rootRef.current` is `null`. If you pass both props, `rootRef` takes precedence.
 
 ### `rootMargin`
 
@@ -326,6 +356,21 @@ For the measured overlap, use `event.entry.intersectionRatio`. The library compu
 ### `counts`
 
 The number of emitted enter and leave events, including the current event.
+
+## Migrating from react-waypoint
+
+Replace a boundary marker with a sentinel. For the browser viewport, omit both `root` and `rootRef`.
+For a scroll container, pass a React ref to `rootRef` or the DOM element itself to `root`.
+For a 100 px fixed header, replace a 100 px top offset with `rootMargin="-100px 0px 0px 0px"`. Use `fireOnInitialVisible` to get an initial callback when the marker already meets the entry condition.
+
+## Upgrading from AtomTrigger v1 or v2.0
+
+**From v1** remove imports of `useWindowScroll`, `useContainerScroll`, `useWindowDimensions`, `Options` and `log`.
+Replace code that used the v1 component's `ScrollEvent`, `Dimensions` and `DebugInfo` types with the fields you need from `AtomTriggerEvent`.
+
+**From v2.0** remove imports of `useScrollPosition`, `useViewportSize`, `ListenerOptions`, `ScrollPosition`, `UseScrollPositionOptions` and `ViewportSize`. Version 2.1 removed these six exports.
+
+AtomTrigger handles observation internally. If another part of your app reads scroll coordinates or viewport dimensions, provide those hooks and types there.
 
 ## Final Notes
 

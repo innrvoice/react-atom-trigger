@@ -1,0 +1,6 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "react-atom-trigger",
+  "description": "React component for detecting when an element enters or leaves the browser viewport or a scroll container. Set an entry threshold, account for fixed headers and receive a leave event on full exit.",
+  "excludeFiles": ["CHANGELOG.md", "MIGRATION.md"]
+}
